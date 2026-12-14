@@ -101,8 +101,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 14;
-    private static final String APP_VERSION_NAME = "0.4.9";
+    private static final int APP_VERSION_CODE = 15;
+    private static final String APP_VERSION_NAME = "0.5.0";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
@@ -608,7 +608,7 @@ public class MainActivity extends Activity {
 
         webContainer = new FrameLayout(this);
         webContainer.setBackgroundColor(bgColor);
-        webContainer.setPadding(0, 0, 0, dp(96));
+        webContainer.setPadding(0, 0, 0, 0);
         column.addView(webContainer, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -653,7 +653,7 @@ public class MainActivity extends Activity {
                 bottomNav.setLayoutParams(p);
             }
             if (webContainer != null) {
-                webContainer.setPadding(0, 0, 0, dp(96) + bottomInsetPx);
+                webContainer.setPadding(0, 0, 0, bottomInsetPx);
             }
             if (homeOverlay != null) homeOverlay.setPadding(0, topInsetPx, 0, 0);
             if (monitorOverlay != null) monitorOverlay.setPadding(0, topInsetPx, 0, 0);
@@ -759,6 +759,9 @@ public class MainActivity extends Activity {
     }
 
     private void updateNavSelection() {
+        if (bottomNav != null) {
+            bottomNav.setVisibility("chat".equals(currentTab) ? View.GONE : View.VISIBLE);
+        }
         for (Map.Entry<String, TextView> entry : navIcons.entrySet()) {
             boolean selected = entry.getKey().equals(currentTab);
             int color = selected ? Color.WHITE : Color.rgb(233, 217, 189);
