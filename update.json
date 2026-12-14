@@ -1,7 +1,7 @@
 {
-  "versionCode": 9,
-  "versionName": "0.4.4",
-  "notes": "Card VPN dan Bounty Board dijejerkan kiri-kanan",
-  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.4.apk.b64",
-  "sha256": "e801a81a699cf4ff1f94cfb3b74a52fe8747a2a6b6ee9443fc1481cb2c9be321"
+  "versionCode": 10,
+  "versionName": "0.4.5",
+  "notes": "Kru Kamu jadi grid kotak persegi, 3 kru sebaris",
+  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.5.apk.b64",
+  "sha256": "cb9ee7478837c671f0744e8b8533f7708a477a81f53fdd37a259467ce3ed226b"
 }
