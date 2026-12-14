@@ -101,8 +101,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 5;
-    private static final String APP_VERSION_NAME = "0.4.0";
+    private static final int APP_VERSION_CODE = 6;
+    private static final String APP_VERSION_NAME = "0.4.1";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
@@ -1359,7 +1359,7 @@ private FrameLayout buildPickerOverlay() {
                 conn.setReadTimeout(60000);
                 conn.setInstanceFollowRedirects(true);
                 conn.setRequestProperty("User-Agent", "MuseDeck/" + APP_VERSION_NAME);
-                boolean base64 = updateApkUrl.endsWith(".b64");
+                boolean base64 = updateApkUrl.contains(".b64");
                 try (InputStream in = conn.getInputStream();
                      FileOutputStream out = new FileOutputStream(apk)) {
                     if (base64) {

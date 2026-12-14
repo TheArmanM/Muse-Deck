@@ -1,7 +1,7 @@
 {
-  "versionCode": 5,
-  "versionName": "0.4.0",
-  "notes": "Tema One Piece Grand Line Edition: Jolly Roger tiap kru, poster WANTED, Bounty Board, Log Pose",
-  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck.apk.b64?v=5",
-  "sha256": "220e3a971cd90d8c9747627841e913e50de36cd72d584057b1623b2b8a23c818"
+  "versionCode": 6,
+  "versionName": "0.4.1",
+  "notes": "Tema One Piece Grand Line Edition + perbaikan unduhan update",
+  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.1.apk.b64",
+  "sha256": "eb345e39ef36e57f1fd3969fac711dfc1fe8d5e46c92b1cce1890b30544be72b"
 }
