@@ -1,7 +1,7 @@
 {
-  "versionCode": 8,
-  "versionName": "0.4.3",
-  "notes": "Header sticky, card WANTED & VPN lebih ringkas, Bounty Board satu card agent aktif",
-  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.3.apk.b64",
-  "sha256": "d89e52d811854c01916a2e1837c8fa674d510c0358e3429c1e4d08ecce27efbe"
+  "versionCode": 9,
+  "versionName": "0.4.4",
+  "notes": "Card VPN dan Bounty Board dijejerkan kiri-kanan",
+  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.4.apk.b64",
+  "sha256": "e801a81a699cf4ff1f94cfb3b74a52fe8747a2a6b6ee9443fc1481cb2c9be321"
 }
