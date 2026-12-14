@@ -101,8 +101,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 12;
-    private static final String APP_VERSION_NAME = "0.4.7";
+    private static final int APP_VERSION_CODE = 13;
+    private static final String APP_VERSION_NAME = "0.4.8";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
@@ -1022,25 +1022,13 @@ private FrameLayout buildPickerOverlay() {
         pickerPanel.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        Button add = new Button(this);
-        add.setText("+   Rekrut Kru Baru");
-        add.setTextColor(Color.WHITE);
-        add.setTextSize(15);
-        add.setTypeface(Typeface.DEFAULT_BOLD);
-        add.setAllCaps(false);
-        add.setPadding(dp(24), dp(12), dp(24), dp(12));
-        add.setBackground(gradient(PIRATE_RED, lighten(PIRATE_RED, 0.18f), 999));
-        add.setElevation(dp(6));
-        add.setOnClickListener(v -> showAccountDialog(null));
-        pickerPanel.addView(add, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
-
+        // Recruiting new crew is done with the + button in the bottom nav.
         TextView hint = new TextView(this);
         hint.setText("Sesi tiap kru tersimpan terpisah di HP ini. Password tidak disimpan Muse Deck.");
         hint.setTextColor(mutedColor);
         hint.setTextSize(12);
         hint.setGravity(Gravity.CENTER);
-        hint.setPadding(dp(8), dp(9), dp(8), 0);
+        hint.setPadding(dp(8), dp(9), dp(8), dp(96));
         pickerPanel.addView(hint);
 
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
