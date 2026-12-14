@@ -101,8 +101,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 13;
-    private static final String APP_VERSION_NAME = "0.4.8";
+    private static final int APP_VERSION_CODE = 14;
+    private static final String APP_VERSION_NAME = "0.4.9";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
@@ -985,16 +985,7 @@ private FrameLayout buildPickerOverlay() {
         header.addView(agentCountChip);
         pickerPanel.addView(header);
 
-        LinearLayout.LayoutParams themeParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        themeParams.topMargin = dp(14);
-        pickerPanel.addView(buildThemeSelector(), themeParams);
-
-        LinearLayout.LayoutParams accentParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        accentParams.topMargin = dp(14);
-        pickerPanel.addView(buildAccentSelector(), accentParams);
-
+        // Theme and accent live on the Peta page only.
         searchInput = new EditText(this);
         searchInput.setHint("Cari nama, peran, atau Jolly Roger…");
         searchInput.setHintTextColor(mutedColor);
@@ -2603,52 +2594,7 @@ private View buildAccountCard(Account account) {
         }));
         form.addView(jrRow);
 
-        if (!isNew) {
-            Button avatarButton = new Button(this);
-            avatarButton.setText("Pilih foto akun dari galeri (stempel kecil)");
-            avatarButton.setAllCaps(false);
-            avatarButton.setTextColor(accentColor);
-            avatarButton.setTypeface(Typeface.DEFAULT_BOLD);
-            avatarButton.setBackground(rounded(cardActiveColor, borderColor, 999));
-            avatarButton.setPadding(dp(22), dp(10), dp(22), dp(10));
-            avatarButton.setOnClickListener(v -> {
-                pendingAvatarAccountId = existing.id;
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                intent.setType("image/*");
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                try {
-                    startActivityForResult(intent, AVATAR_REQUEST);
-                } catch (ActivityNotFoundException e) {
-                    Toast.makeText(this, "Tidak ada aplikasi galeri.", Toast.LENGTH_SHORT).show();
-                }
-            });
-            LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            avatarParams.topMargin = dp(14);
-            form.addView(avatarButton, avatarParams);
-        }
-
-        form.addView(label("Warna"));
-        LinearLayout colors = new LinearLayout(this);
-        colors.setOrientation(LinearLayout.HORIZONTAL);
         int[] selectedColor = {isNew ? COLOR_CHOICES[accounts.size() % COLOR_CHOICES.length] : existing.color};
-        List<Button> colorButtons = new ArrayList<>();
-        for (int color : COLOR_CHOICES) {
-            Button dot = new Button(this);
-            dot.setText(color == selectedColor[0] ? "✓" : "");
-            dot.setTextColor(Color.WHITE);
-            dot.setBackground(rounded(color, color, 999));
-            dot.setOnClickListener(v -> {
-                selectedColor[0] = color;
-                for (Button b : colorButtons) b.setText("");
-                dot.setText("✓");
-            });
-            colorButtons.add(dot);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(42), dp(42));
-            p.rightMargin = dp(8);
-            colors.addView(dot, p);
-        }
-        form.addView(colors);
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(form);
