@@ -101,8 +101,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 10;
-    private static final String APP_VERSION_NAME = "0.4.5";
+    private static final int APP_VERSION_CODE = 11;
+    private static final String APP_VERSION_NAME = "0.4.6";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
@@ -1295,19 +1295,16 @@ private FrameLayout buildPickerOverlay() {
         vpnLocationText.setSingleLine(true);
         card.addView(vpnLocationText);
 
-        LinearLayout stateRow = new LinearLayout(this);
-        stateRow.setOrientation(LinearLayout.HORIZONTAL);
-        stateRow.setGravity(Gravity.CENTER_VERTICAL);
-        stateRow.setPadding(0, dp(8), 0, 0);
+        // Status and IP stacked so neither gets clipped in the half-width card.
         vpnStateText = homeText(vpnActive ? "● Terhubung" : "○ Tidak terhubung", 12,
                 vpnActive ? Color.rgb(22, 163, 74) : mutedColor, true);
         vpnStateText.setSingleLine(true);
-        stateRow.addView(vpnStateText, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        vpnStateText.setPadding(0, dp(8), 0, 0);
+        card.addView(vpnStateText);
         vpnIpText = homeText(vpnIp.isEmpty() ? "" : "IP " + maskIp(vpnIp), 11, mutedColor, false);
         vpnIpText.setSingleLine(true);
-        stateRow.addView(vpnIpText);
-        card.addView(stateRow);
+        vpnIpText.setPadding(0, dp(2), 0, 0);
+        card.addView(vpnIpText);
         return card;
     }
 
