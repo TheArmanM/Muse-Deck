@@ -101,8 +101,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 11;
-    private static final String APP_VERSION_NAME = "0.4.6";
+    private static final int APP_VERSION_CODE = 12;
+    private static final String APP_VERSION_NAME = "0.4.7";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
@@ -238,6 +238,8 @@ public class MainActivity extends Activity {
     private LinearLayout homeContent;
     private FrameLayout monitorOverlay;
     private LinearLayout monitorContent;
+    private FrameLayout themeOverlay;
+    private LinearLayout themeContent;
     private LinearLayout bottomNav;
     private final Map<String, TextView> navIcons = new LinkedHashMap<>();
     private final Map<String, TextView> navLabels = new LinkedHashMap<>();
@@ -618,6 +620,10 @@ public class MainActivity extends Activity {
         monitorOverlay.setVisibility(View.GONE);
         root.addView(monitorOverlay, matchParent());
 
+        themeOverlay = buildThemeOverlay();
+        themeOverlay.setVisibility(View.GONE);
+        root.addView(themeOverlay, matchParent());
+
         bottomNav = buildBottomNav();
         FrameLayout.LayoutParams navParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -651,6 +657,7 @@ public class MainActivity extends Activity {
             }
             if (homeOverlay != null) homeOverlay.setPadding(0, topInsetPx, 0, 0);
             if (monitorOverlay != null) monitorOverlay.setPadding(0, topInsetPx, 0, 0);
+            if (themeOverlay != null) themeOverlay.setPadding(0, topInsetPx, 0, 0);
             if (popupOverlay != null) popupOverlay.setPadding(0, topInsetPx, 0, bottomInsetPx);
             return insets;
         });
@@ -667,8 +674,7 @@ public class MainActivity extends Activity {
         } else if ("agent".equals(currentTab)) {
             showPicker();
         } else if ("tema".equals(currentTab)) {
-            showHome();
-            showThemeDialog();
+            showThemePage();
         }
         updateNavSelection();
     }
@@ -676,6 +682,7 @@ public class MainActivity extends Activity {
     private void hideOverlays() {
         if (homeOverlay != null) homeOverlay.setVisibility(View.GONE);
         if (monitorOverlay != null) monitorOverlay.setVisibility(View.GONE);
+        if (themeOverlay != null) themeOverlay.setVisibility(View.GONE);
         if (pickerOverlay != null) pickerOverlay.setVisibility(View.GONE);
     }
 
@@ -746,7 +753,7 @@ public class MainActivity extends Activity {
             if ("home".equals(tab)) showHome();
             else if ("agent".equals(tab)) showPicker();
             else if ("monitor".equals(tab)) showMonitor();
-            else if ("tema".equals(tab)) { currentTab = "tema"; updateNavSelection(); showThemeDialog(); }
+            else if ("tema".equals(tab)) showThemePage();
         });
         return item;
     }
@@ -767,30 +774,81 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void showThemeDialog() {
-        LinearLayout form = new LinearLayout(this);
-        form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(20), dp(8), dp(20), dp(4));
-        form.addView(label("Mode tampilan — East Blue terang, Grand Line gelap"));
-        form.addView(buildThemeSelector());
-        LinearLayout.LayoutParams accentParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        accentParams.topMargin = dp(16);
-        form.addView(buildAccentSelector(), accentParams);
+    private FrameLayout buildThemeOverlay() {
+        FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(bgColor);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        themeContent = new LinearLayout(this);
+        themeContent.setOrientation(LinearLayout.VERTICAL);
+        themeContent.setPadding(dp(18), dp(10), dp(18), dp(112));
+        scroll.addView(themeContent);
+        overlay.addView(scroll, matchParent());
+        return overlay;
+    }
 
-        LinearLayout updateSection = new LinearLayout(this);
-        updateSection.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams updateSectionParams = new LinearLayout.LayoutParams(
+    private void showThemePage() {
+        currentTab = "tema";
+        hideOverlays();
+        renderThemePage();
+        if (themeOverlay != null) {
+            themeOverlay.setVisibility(View.VISIBLE);
+            if (bottomNav != null) bottomNav.bringToFront();
+        }
+        updateNavSelection();
+    }
+
+    private void renderThemePage() {
+        if (themeContent == null) return;
+        themeContent.removeAllViews();
+        themeContent.addView(homeText("Peta", 22, textColor, true));
+        TextView sub = homeText("Atur arah pelayaran Muse Deck: mode tampilan, "
+                + "warna aksen, dan update aplikasi.", 13, mutedColor, false);
+        sub.setPadding(0, dp(6), dp(12), dp(16));
+        themeContent.addView(sub);
+
+        LinearLayout modeCard = new LinearLayout(this);
+        modeCard.setOrientation(LinearLayout.VERTICAL);
+        modeCard.setPadding(dp(16), dp(14), dp(16), dp(16));
+        modeCard.setBackground(rounded(cardColor, borderColor, 18));
+        modeCard.setElevation(dp(3));
+        TextView modeTitle = homeText("Mode tampilan", 15, textColor, true);
+        modeTitle.setPadding(dp(2), 0, dp(2), dp(4));
+        modeCard.addView(modeTitle);
+        TextView modeSub = homeText("East Blue terang, Grand Line gelap", 12, mutedColor, false);
+        modeSub.setPadding(dp(2), 0, dp(2), dp(10));
+        modeCard.addView(modeSub);
+        modeCard.addView(buildThemeSelector());
+        themeContent.addView(modeCard);
+
+        LinearLayout accentCard = new LinearLayout(this);
+        accentCard.setOrientation(LinearLayout.VERTICAL);
+        accentCard.setPadding(dp(16), dp(14), dp(16), dp(16));
+        accentCard.setBackground(rounded(cardColor, borderColor, 18));
+        accentCard.setElevation(dp(3));
+        LinearLayout.LayoutParams accentCardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        updateSectionParams.topMargin = dp(18);
-        TextView versionText = new TextView(this);
-        versionText.setText(updateVersionCode > APP_VERSION_CODE
+        accentCardParams.topMargin = dp(14);
+        accentCard.addView(buildAccentSelector());
+        themeContent.addView(accentCard, accentCardParams);
+
+        LinearLayout updateCard = new LinearLayout(this);
+        updateCard.setOrientation(LinearLayout.VERTICAL);
+        updateCard.setPadding(dp(16), dp(14), dp(16), dp(16));
+        updateCard.setBackground(rounded(cardColor, borderColor, 18));
+        updateCard.setElevation(dp(3));
+        LinearLayout.LayoutParams updateCardParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        updateCardParams.topMargin = dp(14);
+        TextView updateTitle = homeText("Update aplikasi", 15, textColor, true);
+        updateTitle.setPadding(dp(2), 0, dp(2), dp(4));
+        updateCard.addView(updateTitle);
+        TextView versionText = homeText(updateVersionCode > APP_VERSION_CODE
                 ? "Versi " + APP_VERSION_NAME + " · Update " + updateVersionName + " tersedia"
-                : "Versi " + APP_VERSION_NAME + " · Update otomatis via GitHub");
-        versionText.setTextColor(mutedColor);
-        versionText.setTextSize(13);
-        versionText.setPadding(dp(2), 0, dp(2), dp(8));
-        updateSection.addView(versionText);
+                : "Versi " + APP_VERSION_NAME + " · Update otomatis via GitHub",
+                13, mutedColor, false);
+        versionText.setPadding(dp(2), 0, dp(2), dp(12));
+        updateCard.addView(versionText);
         Button updateButton = new Button(this);
         updateButton.setText(updateVersionCode > APP_VERSION_CODE
                 ? "Download & install update " + updateVersionName
@@ -805,17 +863,9 @@ public class MainActivity extends Activity {
             if (updateVersionCode > APP_VERSION_CODE) downloadAndInstallUpdate();
             else checkForUpdate(true);
         });
-        updateSection.addView(updateButton, new LinearLayout.LayoutParams(
+        updateCard.addView(updateButton, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        form.addView(updateSection, updateSectionParams);
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Peta · Tema & warna aksen")
-                .setView(form)
-                .setPositiveButton("Selesai", null)
-                .create();
-        dialog.setOnShowListener(d -> styleDialog(dialog));
-        dialog.show();
+        themeContent.addView(updateCard, updateCardParams);
     }
 
 
@@ -1034,30 +1084,30 @@ private FrameLayout buildPickerOverlay() {
         homeContent.removeAllViews();
         Account active = activeAccount();
 
-        // Header band: deep-sea navy with the ship's name and greeting.
+        // Header band follows the chosen theme and accent color.
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setPadding(dp(16), dp(12), dp(14), dp(12));
-        header.setBackground(gradient(PIRATE_SEA, Color.rgb(18, 58, 99), 24));
+        header.setBackground(roundedStroke(cardActiveColor, accentColor, 24, 1));
         header.setElevation(dp(6));
         LinearLayout brandRow = new LinearLayout(this);
         brandRow.setOrientation(LinearLayout.HORIZONTAL);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand = homeText("MUSE DECK", 16, Color.WHITE, true);
+        TextView brand = homeText("MUSE DECK", 16, accentColor, true);
         brand.setLetterSpacing(0.14f);
         brandRow.addView(brand, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView edition = chip("GRAND LINE EDITION", Color.rgb(215, 230, 245));
+        TextView edition = chip("GRAND LINE EDITION", accentColor);
         edition.setTextSize(9);
         brandRow.addView(edition);
         header.addView(brandRow);
-        TextView hello = homeText("Selamat berlayar,", 13, Color.rgb(207, 224, 242), false);
+        TextView hello = homeText("Selamat berlayar,", 13, mutedColor, false);
         hello.setPadding(0, dp(8), 0, 0);
         header.addView(hello);
-        header.addView(homeText("Kapten Nixia", 20, Color.WHITE, true));
+        header.addView(homeText("Kapten Nixia", 20, textColor, true));
         TextView sailing = homeText(active == null ? ""
                 : "Lagi berlayar bareng " + active.name + " · Jolly Roger " + active.jollyRoger,
-                13, Color.rgb(188, 210, 232), false);
+                13, mutedColor, false);
         sailing.setPadding(0, dp(4), dp(8), 0);
         header.addView(sailing);
         homeContent.addView(header);
@@ -1959,6 +2009,7 @@ private void showPicker() {
         currentTab = "agent";
         if (homeOverlay != null) homeOverlay.setVisibility(View.GONE);
         if (monitorOverlay != null) monitorOverlay.setVisibility(View.GONE);
+        if (themeOverlay != null) themeOverlay.setVisibility(View.GONE);
         renderAccountList();
         updateNavSelection();
         pickerOverlay.setVisibility(View.VISIBLE);
@@ -2190,26 +2241,7 @@ private View buildAccountCard(Account account) {
         FrameLayout box = new FrameLayout(this);
         JollyRogerView medallion = new JollyRogerView(this, account.jollyRoger);
         box.addView(medallion, matchParent());
-        // The real Muse account avatar stays as a small stamp in the corner.
-        Bitmap bitmap = null;
-        if (account.avatarPath != null && !account.avatarPath.isEmpty()) {
-            bitmap = BitmapFactory.decodeFile(account.avatarPath);
-        }
-        if (bitmap != null && sizeDp >= 44) {
-            ImageView stamp = new ImageView(this);
-            stamp.setImageBitmap(bitmap);
-            stamp.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            stamp.setClipToOutline(true);
-            stamp.setOutlineProvider(new ViewOutlineProvider() {
-                @Override public void getOutline(View view, Outline outline) {
-                    outline.setOval(0, 0, view.getWidth(), view.getHeight());
-                }
-            });
-            int stampSize = Math.max(dp(16), dp(sizeDp) * 2 / 5);
-            FrameLayout.LayoutParams stampParams = new FrameLayout.LayoutParams(
-                    stampSize, stampSize, Gravity.BOTTOM | Gravity.START);
-            box.addView(stamp, stampParams);
-        }
+        // Jolly Roger only; the Muse account avatar is not shown.
         addStatusDot(box, account);
         return box;
     }
@@ -3213,6 +3245,10 @@ private void updateTopBar() {
             return;
         }
         if (monitorOverlay != null && monitorOverlay.getVisibility() == View.VISIBLE) {
+            showHome();
+            return;
+        }
+        if (themeOverlay != null && themeOverlay.getVisibility() == View.VISIBLE) {
             showHome();
             return;
         }
