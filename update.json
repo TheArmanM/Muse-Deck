@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "0.4.9",
-  "notes": "Bersih-bersih fitur double: tema/aksen hanya di Peta",
-  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.9.apk.b64",
-  "sha256": "54e21b55efc2a5099e3c5c6aa954b1c8732035fd2a5d61b392b285dfe2ba551c"
+  "versionCode": 15,
+  "versionName": "0.5.0",
+  "notes": "Navbar Deck hilang di chat, klik profil kiri atas ke Kapal",
+  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.5.0.apk.b64",
+  "sha256": "421ee6a71df52a57752b157df70f7ee38efb8366980f63b6538a0fa94022f410"
 }
