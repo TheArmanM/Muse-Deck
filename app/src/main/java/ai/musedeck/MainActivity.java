@@ -101,8 +101,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 8;
-    private static final String APP_VERSION_NAME = "0.4.3";
+    private static final int APP_VERSION_CODE = 9;
+    private static final String APP_VERSION_NAME = "0.4.4";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
@@ -1076,18 +1076,21 @@ private FrameLayout buildPickerOverlay() {
             homeContent.addView(buildUpdateCard(), updateParams);
         }
 
-        LinearLayout.LayoutParams vpnParams = new LinearLayout.LayoutParams(
+        // VPN (left) and Bounty Board (right) side by side.
+        LinearLayout duoRow = new LinearLayout(this);
+        duoRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams duoParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vpnParams.topMargin = dp(10);
-        homeContent.addView(buildVpnCard(), vpnParams);
-
-        LinearLayout monitorHeader = sectionHeader("Bounty Board", "Live");
-        LinearLayout.LayoutParams mhParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mhParams.topMargin = dp(14);
-        mhParams.bottomMargin = dp(8);
-        homeContent.addView(monitorHeader, mhParams);
-        if (active != null) homeContent.addView(buildActiveBountyCard(active));
+        duoParams.topMargin = dp(10);
+        LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        leftParams.rightMargin = dp(6);
+        duoRow.addView(buildVpnCard(), leftParams);
+        LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        rightParams.leftMargin = dp(6);
+        if (active != null) duoRow.addView(buildActiveBountyCard(active), rightParams);
+        homeContent.addView(duoRow, duoParams);
 
         LinearLayout agentHeader = sectionHeader("Kru Kamu", accounts.size() + " kru");
         LinearLayout.LayoutParams ahParams = new LinearLayout.LayoutParams(
@@ -1205,42 +1208,49 @@ private FrameLayout buildPickerOverlay() {
 
     private View buildVpnCard() {
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(14), dp(10), dp(14), dp(10));
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
         card.setBackground(rounded(cardColor, borderColor, 18));
         card.setElevation(dp(3));
 
-        TextView icon = homeText("◎", 17, PIRATE_GOLD, true);
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView icon = homeText("◎", 15, PIRATE_GOLD, true);
         icon.setGravity(Gravity.CENTER);
         icon.setBackground(rounded(Color.TRANSPARENT, PIRATE_GOLD, 999));
-        card.addView(icon, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        titleRow.addView(icon, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        TextView title = homeText("Log Pose", 14, textColor, true);
+        title.setPadding(dp(9), 0, 0, 0);
+        titleRow.addView(title);
+        card.addView(titleRow);
 
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(12), 0, dp(10), 0);
-        vpnTitleText = homeText(vpnActive ? "Log Pose · VPN Aktif" : "Log Pose · VPN Tidak Aktif",
-                14, textColor, true);
-        texts.addView(vpnTitleText);
+        vpnTitleText = homeText(vpnActive ? "VPN Aktif" : "VPN Tidak Aktif",
+                15, textColor, true);
+        vpnTitleText.setPadding(0, dp(10), 0, 0);
+        vpnTitleText.setSingleLine(true);
+        card.addView(vpnTitleText);
+
         vpnLocationText = homeText(vpnLocation.isEmpty() ? "Mengecek lokasi IP…" : vpnLocation,
                 12, mutedColor, false);
         vpnLocationText.setEllipsize(android.text.TextUtils.TruncateAt.END);
         vpnLocationText.setPadding(0, dp(3), 0, 0);
         vpnLocationText.setSingleLine(true);
-        texts.addView(vpnLocationText);
-        card.addView(texts, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(vpnLocationText);
 
-        LinearLayout state = new LinearLayout(this);
-        state.setOrientation(LinearLayout.VERTICAL);
-        state.setGravity(Gravity.END);
+        LinearLayout stateRow = new LinearLayout(this);
+        stateRow.setOrientation(LinearLayout.HORIZONTAL);
+        stateRow.setGravity(Gravity.CENTER_VERTICAL);
+        stateRow.setPadding(0, dp(8), 0, 0);
         vpnStateText = homeText(vpnActive ? "● Terhubung" : "○ Tidak terhubung", 12,
                 vpnActive ? Color.rgb(22, 163, 74) : mutedColor, true);
-        state.addView(vpnStateText);
-        vpnIpText = homeText(vpnIp.isEmpty() ? "" : "IP " + maskIp(vpnIp), 12, mutedColor, false);
-        vpnIpText.setPadding(0, dp(3), 0, 0);
-        state.addView(vpnIpText);
-        card.addView(state);
+        vpnStateText.setSingleLine(true);
+        stateRow.addView(vpnStateText, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        vpnIpText = homeText(vpnIp.isEmpty() ? "" : "IP " + maskIp(vpnIp), 11, mutedColor, false);
+        vpnIpText.setSingleLine(true);
+        stateRow.addView(vpnIpText);
+        card.addView(stateRow);
         return card;
     }
 
@@ -1469,7 +1479,7 @@ private FrameLayout buildPickerOverlay() {
     }
 
     private void updateVpnTexts() {
-        if (vpnTitleText != null) vpnTitleText.setText(vpnActive ? "Log Pose · VPN Aktif" : "Log Pose · VPN Tidak Aktif");
+        if (vpnTitleText != null) vpnTitleText.setText(vpnActive ? "VPN Aktif" : "VPN Tidak Aktif");
         if (vpnStateText != null) {
             vpnStateText.setText(vpnActive ? "● Terhubung" : "○ Tidak terhubung");
             vpnStateText.setTextColor(vpnActive ? Color.rgb(22, 163, 74) : mutedColor);
@@ -1494,33 +1504,43 @@ private FrameLayout buildPickerOverlay() {
     private View buildActiveBountyCard(Account account) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(11), dp(14), dp(11));
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
         boolean working = account.working || account.loading;
         card.setBackground(rounded(cardColor, working ? PIRATE_GOLD : borderColor, 18));
         card.setElevation(dp(3));
 
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(homeText("Bounty Board", 14, textColor, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(homeText("Live", 12, PIRATE_GOLD, true));
+        card.addView(titleRow);
+
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(avatarView(account, 40, true),
-                new LinearLayout.LayoutParams(dp(40), dp(40)));
+        row.setPadding(0, dp(10), 0, 0);
+        row.addView(avatarView(account, 34, true),
+                new LinearLayout.LayoutParams(dp(34), dp(34)));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(12), 0, dp(8), 0);
-        TextView name = homeText(account.name + " · Jolly Roger " + account.jollyRoger,
-                14, textColor, true);
+        texts.setPadding(dp(10), 0, 0, 0);
+        TextView name = homeText(account.name, 14, textColor, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         texts.addView(name);
-        TextView status = homeText((working ? "● " : "○ ") + statusLabel(account)
-                + " · agent yang sedang dipakai", 12,
+        TextView status = homeText((working ? "● " : "○ ") + statusLabel(account), 12,
                 working ? Color.rgb(22, 163, 74) : mutedColor, true);
         status.setPadding(0, dp(2), 0, 0);
         texts.addView(status);
         row.addView(texts, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(homeText(bountyLabel(account.estimatedTokens), 15, PIRATE_GOLD, true));
         card.addView(row);
+
+        TextView bounty = homeText(bountyLabel(account.estimatedTokens), 16, PIRATE_GOLD, true);
+        bounty.setPadding(0, dp(8), 0, 0);
+        card.addView(bounty);
 
         long maxTokens = 1;
         for (Account other : accounts) maxTokens = Math.max(maxTokens, other.estimatedTokens);
@@ -1530,7 +1550,7 @@ private FrameLayout buildPickerOverlay() {
         bar.getProgressDrawable().setTint(PIRATE_GOLD);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(6));
-        barParams.topMargin = dp(10);
+        barParams.topMargin = dp(8);
         card.addView(bar, barParams);
         card.setOnClickListener(v -> showMonitor());
         return card;
