@@ -8,7 +8,7 @@ Contoh:
 - **Muse 2** — Riset
 - **Muse 3** — Coding
 
-Navbar di bawah berisi Beranda, Agent, tombol tambah, Monitor, dan Tema. Tidak perlu logout-login setiap kali berganti akun.
+Navbar kayu di bawah berisi Kapal, Kru, tombol Rekrut Kru, Monitor (Bounty Board), dan Peta. Tema One Piece "Grand Line Edition": tiap agent memilih Jolly Roger karakter One Piece sebagai avatarnya (Kru Topi Jerami, Yonko & Legenda, Shichibukai & Supernova), agent aktif tampil sebagai poster WANTED, estimasi token ditampilkan sebagai bounty Berry, dan status VPN tampil sebagai Log Pose. Tidak perlu logout-login setiap kali berganti akun.
 
 ## Cara kerja
 
@@ -27,11 +27,12 @@ Login pertama tiap akun tetap dilakukan di halaman resmi `muse.ai` di dalam apli
 - Upload file dari halaman Muse
 - Permintaan izin mikrofon/kamera diteruskan hanya untuk origin Muse
 - Jendela popup login ditangani di dalam aplikasi
-- Beranda pastel dengan navbar bawah dan jarak aman dari poni/status bar
+- Beranda perkamen East Blue (terang) / Grand Line malam (gelap) dengan navbar kayu melayang dan jarak aman dari poni/status bar
+- Avatar agent berupa medali Jolly Roger karakter pilihan; foto akun Muse asli tampil sebagai stempel kecil di pojok medali
 - Tema Terang/Sistem/Gelap dan warna aksen bebas (preset, slider RGB, atau kode hex)
-- Kartu hero menampilkan avatar akun Muse yang sedang aktif; avatar diambil dari halaman Muse bila tersedia, atau bisa dipasang manual dari galeri lewat menu edit agent
-- Kartu status VPN (hanya menampilkan status, negara/kota lokasi IP, dan IP tersamar; VPN-nya sendiri tetap aplikasi VPN pengguna)
-- Monitoring status Bekerja/Idle/Belum login dan estimasi token tiap agent (estimasi dari aktivitas yang terlihat, bukan sisa kuota resmi Muse)
+- Kartu hero poster WANTED menampilkan Jolly Roger agent aktif dan bounty-nya; foto akun diambil dari halaman Muse bila tersedia, atau bisa dipasang manual dari galeri lewat menu edit kru
+- Kartu Log Pose status VPN (hanya menampilkan status, negara/kota lokasi IP, dan IP tersamar; VPN-nya sendiri tetap aplikasi VPN pengguna)
+- Bounty Board: peringkat status Bekerja/Idle/Belum login dan bounty estimasi token tiap kru (estimasi dari aktivitas yang terlihat, bukan sisa kuota resmi Muse)
 
 ## Install APK
 

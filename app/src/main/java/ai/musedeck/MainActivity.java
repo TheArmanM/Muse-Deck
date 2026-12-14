@@ -10,6 +10,10 @@ import android.content.res.Configuration;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Typeface;
@@ -72,6 +76,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.function.Consumer;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -94,12 +101,60 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 4;
-    private static final String APP_VERSION_NAME = "0.3.1";
+    private static final int APP_VERSION_CODE = 5;
+    private static final String APP_VERSION_NAME = "0.4.0";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
-    private static final int ACCENT = Color.rgb(139, 92, 246);
+    private static final int ACCENT = Color.rgb(217, 58, 43);
+    private static final int PIRATE_RED = Color.rgb(217, 58, 43);
+    private static final int PIRATE_GOLD = Color.rgb(227, 172, 63);
+    private static final int PIRATE_WOOD = Color.rgb(109, 68, 35);
+    private static final int PIRATE_SEA = Color.rgb(13, 43, 76);
+
+    // Jolly Roger catalog: name, group, role, accessory kind, accent color.
+    private static final String[][] JOLLY_ROGERS = {
+            {"Luffy", "Kru Topi Jerami", "Kapten", "hat", "#F2C94C"},
+            {"Zoro", "Kru Topi Jerami", "Pendekar pedang", "bandana", "#2E7D4F"},
+            {"Nami", "Kru Topi Jerami", "Navigator", "orange", "#F08C2E"},
+            {"Usopp", "Kru Topi Jerami", "Penembak jitu", "goggles", "#B08A4F"},
+            {"Sanji", "Kru Topi Jerami", "Koki kapal", "swirl", "#3A6EA5"},
+            {"Chopper", "Kru Topi Jerami", "Dokter kapal", "antler", "#E56B9F"},
+            {"Robin", "Kru Topi Jerami", "Arkeolog", "flower", "#7B4FA6"},
+            {"Franky", "Kru Topi Jerami", "Tukang kapal", "star", "#2EA8C9"},
+            {"Brook", "Kru Topi Jerami", "Musisi", "afro", "#3A3A3A"},
+            {"Jinbe", "Kru Topi Jerami", "Juru mudi", "wave", "#2E6EA8"},
+            {"Shanks", "Yonko & Legenda", "Yonko", "scar", "#C0392B"},
+            {"Whitebeard", "Yonko & Legenda", "Yonko", "moon", "#D9D9D9"},
+            {"Roger", "Yonko & Legenda", "Raja Bajak Laut", "stache", "#8E2F2F"},
+            {"Kaido", "Yonko & Legenda", "Yonko", "horns", "#4A6FA5"},
+            {"Big Mom", "Yonko & Legenda", "Yonko", "bigmom", "#E56B9F"},
+            {"Teach", "Yonko & Legenda", "Yonko", "beard", "#4A3728"},
+            {"Rayleigh", "Yonko & Legenda", "Raja Kegelapan", "glasses", "#C9A227"},
+            {"Ace", "Yonko & Legenda", "Komandan Divisi 2", "flame", "#E67E22"},
+            {"Sabo", "Yonko & Legenda", "Kepala Staf Revolusioner", "sabohat", "#2C5F8A"},
+            {"Hancock", "Shichibukai & Supernova", "Ratu Bajak Laut", "snake", "#C94F7C"},
+            {"Mihawk", "Shichibukai & Supernova", "Pendekar Terkuat", "cross", "#5D6D7E"},
+            {"Law", "Shichibukai & Supernova", "Dokter Bedah Kematian", "spots", "#8A8A8A"},
+            {"Kid", "Shichibukai & Supernova", "Kapten Kid Pirates", "gear", "#8E2F2F"},
+            {"Buggy", "Shichibukai & Supernova", "Badut Bajak Laut", "nose", "#3A7BD5"},
+            {"Doflamingo", "Shichibukai & Supernova", "Joker", "feather", "#E56B9F"},
+            {"Crocodile", "Shichibukai & Supernova", "Raja Gurun", "hook", "#2E7D4F"},
+            {"Kuma", "Shichibukai & Supernova", "Tiran", "paw", "#C94F7C"},
+    };
+
+    private static int jrIndex(String name) {
+        if (name != null) {
+            for (int i = 0; i < JOLLY_ROGERS.length; i++) {
+                if (JOLLY_ROGERS[i][0].equals(name)) return i;
+            }
+        }
+        return 0;
+    }
+
+    private static String jrRole(String name) {
+        return JOLLY_ROGERS[jrIndex(name)][2];
+    }
     private static final int TEAL = Color.rgb(45, 212, 191);
     private static final int PINK = Color.rgb(244, 114, 182);
     private static final int GREEN = Color.rgb(74, 222, 128);
@@ -121,6 +176,7 @@ public class MainActivity extends Activity {
         int color;
         long lastOpenedAt;
         String avatarPath = "";
+        String jollyRoger = "";
         String avatarUrl = "";
         long estimatedTokens;
         long lastActiveAt;
@@ -147,6 +203,7 @@ public class MainActivity extends Activity {
             obj.put("color", color);
             obj.put("lastOpenedAt", lastOpenedAt);
             obj.put("avatarPath", avatarPath);
+            obj.put("jollyRoger", jollyRoger);
             obj.put("avatarUrl", avatarUrl);
             obj.put("estimatedTokens", estimatedTokens);
             obj.put("lastActiveAt", lastActiveAt);
@@ -163,6 +220,7 @@ public class MainActivity extends Activity {
                     obj.optLong("lastOpenedAt", 0L)
             );
             account.avatarPath = obj.optString("avatarPath", "");
+            account.jollyRoger = obj.optString("jollyRoger", "");
             account.avatarUrl = obj.optString("avatarUrl", "");
             account.estimatedTokens = obj.optLong("estimatedTokens", 0L);
             account.lastActiveAt = obj.optLong("lastActiveAt", 0L);
@@ -183,6 +241,7 @@ public class MainActivity extends Activity {
     private LinearLayout bottomNav;
     private final Map<String, TextView> navIcons = new LinkedHashMap<>();
     private final Map<String, TextView> navLabels = new LinkedHashMap<>();
+    private final Map<String, LinearLayout> navItems = new LinkedHashMap<>();
     private String currentTab = "home";
     private int topInsetPx;
     private int bottomInsetPx;
@@ -229,8 +288,8 @@ public class MainActivity extends Activity {
     private int textColor;
     private int mutedColor;
     private int noteColor;
-    private int accentColor = Color.rgb(124, 92, 255);
-    private int accentLightColor = Color.rgb(167, 139, 250);
+    private int accentColor = PIRATE_RED;
+    private int accentLightColor = PIRATE_GOLD;
     private WebView popupWebView;
     private ValueCallback<Uri[]> filePathCallback;
 
@@ -259,7 +318,7 @@ public class MainActivity extends Activity {
     private void loadTheme() {
         themeMode = getSharedPreferences(PREFS, MODE_PRIVATE).getString("theme_mode", "system");
         accentColor = getSharedPreferences(PREFS, MODE_PRIVATE)
-                .getInt("accent_color", Color.rgb(124, 92, 255));
+                .getInt("accent_color", PIRATE_RED);
         accentLightColor = lighten(accentColor, 0.28f);
         applyThemePalette();
     }
@@ -269,23 +328,25 @@ public class MainActivity extends Activity {
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         darkTheme = "dark".equals(themeMode) || ("system".equals(themeMode) && systemDark);
         if (darkTheme) {
-            bgColor = Color.rgb(18, 17, 32);
-            panelColor = Color.rgb(24, 22, 44);
-            cardColor = Color.rgb(30, 28, 52);
-            cardActiveColor = Color.rgb(38, 34, 66);
-            borderColor = Color.rgb(64, 58, 96);
-            textColor = Color.rgb(246, 244, 255);
-            mutedColor = Color.rgb(168, 162, 196);
-            noteColor = Color.rgb(205, 200, 230);
+            // Grand Line malam
+            bgColor = Color.rgb(10, 30, 54);
+            panelColor = Color.rgb(16, 35, 60);
+            cardColor = Color.rgb(22, 44, 73);
+            cardActiveColor = Color.rgb(29, 58, 95);
+            borderColor = Color.rgb(90, 74, 44);
+            textColor = Color.rgb(243, 231, 207);
+            mutedColor = Color.rgb(184, 168, 136);
+            noteColor = Color.rgb(216, 201, 168);
         } else {
-            bgColor = Color.rgb(248, 248, 253);
-            panelColor = Color.rgb(255, 255, 255);
-            cardColor = Color.rgb(255, 255, 255);
-            cardActiveColor = Color.rgb(237, 233, 255);
-            borderColor = Color.rgb(232, 230, 246);
-            textColor = Color.rgb(30, 28, 48);
-            mutedColor = Color.rgb(130, 128, 152);
-            noteColor = Color.rgb(84, 82, 110);
+            // East Blue siang: kertas perkamen
+            bgColor = Color.rgb(247, 234, 208);
+            panelColor = Color.rgb(255, 247, 227);
+            cardColor = Color.rgb(255, 247, 227);
+            cardActiveColor = Color.rgb(243, 227, 188);
+            borderColor = Color.rgb(217, 201, 168);
+            textColor = Color.rgb(43, 33, 24);
+            mutedColor = Color.rgb(122, 106, 85);
+            noteColor = Color.rgb(92, 77, 58);
         }
         getWindow().setStatusBarColor(bgColor);
         getWindow().setNavigationBarColor(bgColor);
@@ -334,7 +395,7 @@ public class MainActivity extends Activity {
         container.setOrientation(LinearLayout.HORIZONTAL);
         container.setPadding(dp(4), dp(4), dp(4), dp(4));
         container.setBackground(rounded(
-                darkTheme ? Color.rgb(24, 22, 44) : Color.rgb(237, 233, 255),
+                darkTheme ? Color.rgb(16, 35, 60) : Color.rgb(243, 227, 188),
                 borderColor, 999));
         String[][] options = {
                 {"light", "☀  Terang"},
@@ -622,14 +683,15 @@ public class MainActivity extends Activity {
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(dp(8), dp(8), dp(8), dp(8));
-        nav.setBackground(rounded(panelColor, borderColor, 30));
+        nav.setBackground(gradient(Color.rgb(124, 81, 40), Color.rgb(93, 58, 27), 30));
         nav.setElevation(dp(16));
         navIcons.clear();
         navLabels.clear();
+        navItems.clear();
 
-        nav.addView(navItem("home", "⌂", "Beranda"), new LinearLayout.LayoutParams(0,
+        nav.addView(navItem("home", "⚓", "Kapal"), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        nav.addView(navItem("agent", "◉", "Agent"), new LinearLayout.LayoutParams(0,
+        nav.addView(navItem("agent", "☠", "Kru"), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         Button add = new Button(this);
@@ -641,18 +703,18 @@ public class MainActivity extends Activity {
         add.setPadding(0, 0, 0, dp(4));
         add.setMinWidth(0);
         add.setMinimumWidth(0);
-        add.setBackground(gradient(accentColor, lighten(accentColor, 0.25f), 999));
+        add.setBackground(roundedStroke(PIRATE_RED, PIRATE_GOLD, 999, 3));
         add.setElevation(dp(8));
-        add.setContentDescription("Tambah agent");
+        add.setContentDescription("Rekrut kru baru");
         add.setOnClickListener(v -> showAccountDialog(null));
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(dp(52), dp(52));
         addParams.leftMargin = dp(6);
         addParams.rightMargin = dp(6);
         nav.addView(add, addParams);
 
-        nav.addView(navItem("monitor", "◔", "Monitor"), new LinearLayout.LayoutParams(0,
+        nav.addView(navItem("monitor", "◎", "Monitor"), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        nav.addView(navItem("tema", "◐", "Tema"), new LinearLayout.LayoutParams(0,
+        nav.addView(navItem("tema", "✦", "Peta"), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return nav;
     }
@@ -677,6 +739,7 @@ public class MainActivity extends Activity {
         item.addView(labelView);
         navIcons.put(tab, iconView);
         navLabels.put(tab, labelView);
+        navItems.put(tab, item);
         item.setContentDescription(label);
         item.setOnClickListener(v -> {
             if ("home".equals(tab)) showHome();
@@ -690,9 +753,16 @@ public class MainActivity extends Activity {
     private void updateNavSelection() {
         for (Map.Entry<String, TextView> entry : navIcons.entrySet()) {
             boolean selected = entry.getKey().equals(currentTab);
-            entry.getValue().setTextColor(selected ? accentColor : mutedColor);
+            int color = selected ? Color.WHITE : Color.rgb(233, 217, 189);
+            entry.getValue().setTextColor(color);
             TextView label = navLabels.get(entry.getKey());
-            if (label != null) label.setTextColor(selected ? accentColor : mutedColor);
+            if (label != null) label.setTextColor(color);
+            LinearLayout item = navItems.get(entry.getKey());
+            if (item != null) {
+                item.setBackground(selected
+                        ? rounded(Color.argb(46, 255, 247, 227), Color.TRANSPARENT, 16)
+                        : rounded(Color.TRANSPARENT, Color.TRANSPARENT, 16));
+            }
         }
     }
 
@@ -700,7 +770,7 @@ public class MainActivity extends Activity {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20), dp(8), dp(20), dp(4));
-        form.addView(label("Mode tampilan"));
+        form.addView(label("Mode tampilan — East Blue terang, Grand Line gelap"));
         form.addView(buildThemeSelector());
         LinearLayout.LayoutParams accentParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -729,7 +799,7 @@ public class MainActivity extends Activity {
         updateButton.setTypeface(Typeface.DEFAULT_BOLD);
         updateButton.setTextSize(14);
         updateButton.setPadding(dp(22), dp(11), dp(22), dp(11));
-        updateButton.setBackground(gradient(accentColor, lighten(accentColor, 0.25f), 999));
+        updateButton.setBackground(gradient(PIRATE_RED, lighten(PIRATE_RED, 0.18f), 999));
         updateButton.setOnClickListener(v -> {
             if (updateVersionCode > APP_VERSION_CODE) downloadAndInstallUpdate();
             else checkForUpdate(true);
@@ -739,7 +809,7 @@ public class MainActivity extends Activity {
         form.addView(updateSection, updateSectionParams);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Tema & warna aksen")
+                .setTitle("Peta · Tema & warna aksen")
                 .setView(form)
                 .setPositiveButton("Selesai", null)
                 .create();
@@ -763,17 +833,9 @@ private View buildTopBar() {
         identity.setGravity(Gravity.CENTER_VERTICAL);
         identity.setPadding(dp(4), dp(4), dp(10), dp(4));
         identity.setOnClickListener(v -> showHome());
-        identity.setContentDescription("Pilih agent");
+        identity.setContentDescription("Ke Kapal");
 
         activeAvatarBox = new FrameLayout(this);
-        activeAvatarText = new TextView(this);
-        activeAvatarText.setText("P");
-        activeAvatarText.setTextColor(Color.WHITE);
-        activeAvatarText.setTypeface(Typeface.DEFAULT_BOLD);
-        activeAvatarText.setTextSize(15);
-        activeAvatarText.setGravity(Gravity.CENTER);
-        activeAvatarBox.addView(activeAvatarText, matchParent());
-        addStatusDot(activeAvatarBox);
         identity.addView(activeAvatarBox, new LinearLayout.LayoutParams(dp(38), dp(38)));
 
         LinearLayout titles = new LinearLayout(this);
@@ -819,7 +881,7 @@ private View buildTopBar() {
     
 private FrameLayout buildPickerOverlay() {
         FrameLayout overlay = new FrameLayout(this);
-        overlay.setBackgroundColor(Color.argb(150, 20, 18, 40));
+        overlay.setBackgroundColor(Color.argb(160, 8, 24, 44));
         overlay.setOnClickListener(v -> showHome());
 
         int screenHeight = getResources().getDisplayMetrics().heightPixels;
@@ -854,13 +916,13 @@ private FrameLayout buildPickerOverlay() {
         headerTexts.setOrientation(LinearLayout.VERTICAL);
         headerTexts.setPadding(dp(10), 0, dp(6), 0);
         TextView title = new TextView(this);
-        title.setText("Pilih Agent");
+        title.setText("Pilih Kru");
         title.setTextColor(textColor);
         title.setTextSize(21);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         headerTexts.addView(title);
         TextView subtitle = new TextView(this);
-        subtitle.setText("Ganti akun tanpa logout");
+        subtitle.setText("Ketuk poster buat ganti agent aktif");
         subtitle.setTextColor(mutedColor);
         subtitle.setTextSize(13);
         subtitle.setPadding(0, dp(3), 0, 0);
@@ -868,7 +930,7 @@ private FrameLayout buildPickerOverlay() {
         header.addView(headerTexts, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        agentCountChip = chip("0 agent", accentColor);
+        agentCountChip = chip("0 kru", PIRATE_GOLD);
         header.addView(agentCountChip);
         pickerPanel.addView(header);
 
@@ -883,7 +945,7 @@ private FrameLayout buildPickerOverlay() {
         pickerPanel.addView(buildAccentSelector(), accentParams);
 
         searchInput = new EditText(this);
-        searchInput.setHint("Cari nama atau peran agent…");
+        searchInput.setHint("Cari nama, peran, atau Jolly Roger…");
         searchInput.setHintTextColor(mutedColor);
         searchInput.setTextColor(textColor);
         searchInput.setTextSize(14);
@@ -910,20 +972,20 @@ private FrameLayout buildPickerOverlay() {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         Button add = new Button(this);
-        add.setText("+   Tambah Agent Baru");
+        add.setText("+   Rekrut Kru Baru");
         add.setTextColor(Color.WHITE);
         add.setTextSize(15);
         add.setTypeface(Typeface.DEFAULT_BOLD);
         add.setAllCaps(false);
         add.setPadding(dp(24), dp(12), dp(24), dp(12));
-        add.setBackground(gradient(accentColor, lighten(accentColor, 0.25f), 999));
+        add.setBackground(gradient(PIRATE_RED, lighten(PIRATE_RED, 0.18f), 999));
         add.setElevation(dp(6));
         add.setOnClickListener(v -> showAccountDialog(null));
         pickerPanel.addView(add, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
 
         TextView hint = new TextView(this);
-        hint.setText("Sesi tiap agent tersimpan terpisah di HP ini. Password tidak disimpan Muse Deck.");
+        hint.setText("Sesi tiap kru tersimpan terpisah di HP ini. Password tidak disimpan Muse Deck.");
         hint.setTextColor(mutedColor);
         hint.setTextSize(12);
         hint.setGravity(Gravity.CENTER);
@@ -974,29 +1036,33 @@ private FrameLayout buildPickerOverlay() {
         homeContent.removeAllViews();
         Account active = activeAccount();
 
-        // Greeting
-        LinearLayout greeting = new LinearLayout(this);
-        greeting.setOrientation(LinearLayout.HORIZONTAL);
-        greeting.setGravity(Gravity.CENTER_VERTICAL);
-        if (active != null) {
-            greeting.addView(avatarView(active, 46, true),
-                    new LinearLayout.LayoutParams(dp(46), dp(46)));
-        }
-        LinearLayout greetingTexts = new LinearLayout(this);
-        greetingTexts.setOrientation(LinearLayout.VERTICAL);
-        greetingTexts.setPadding(dp(12), 0, dp(8), 0);
-        greetingTexts.addView(homeText("Halo, Nixia", 19, textColor, true));
-        greetingTexts.addView(homeText(active == null ? "" : "Lagi pakai agent " + active.name,
-                13, mutedColor, false));
-        greeting.addView(greetingTexts, new LinearLayout.LayoutParams(0,
+        // Header band: deep-sea navy with the ship's name and greeting.
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(20), dp(16), dp(16), dp(16));
+        header.setBackground(gradient(PIRATE_SEA, Color.rgb(18, 58, 99), 24));
+        header.setElevation(dp(6));
+        LinearLayout brandRow = new LinearLayout(this);
+        brandRow.setOrientation(LinearLayout.HORIZONTAL);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brand = homeText("MUSE DECK", 16, Color.WHITE, true);
+        brand.setLetterSpacing(0.14f);
+        brandRow.addView(brand, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button reload = iconButton("↻", "Muat ulang");
-        reload.setOnClickListener(v -> {
-            WebView webView = webViews.get(activeId);
-            if (webView != null) webView.reload();
-        });
-        greeting.addView(reload, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        homeContent.addView(greeting);
+        TextView edition = chip("GRAND LINE EDITION", Color.rgb(215, 230, 245));
+        edition.setTextSize(9);
+        brandRow.addView(edition);
+        header.addView(brandRow);
+        TextView hello = homeText("Selamat berlayar,", 13, Color.rgb(207, 224, 242), false);
+        hello.setPadding(0, dp(14), 0, 0);
+        header.addView(hello);
+        header.addView(homeText("Kapten Nixia", 23, Color.WHITE, true));
+        TextView sailing = homeText(active == null ? ""
+                : "Lagi berlayar bareng " + active.name + " · Jolly Roger " + active.jollyRoger,
+                13, Color.rgb(188, 210, 232), false);
+        sailing.setPadding(0, dp(4), dp(8), 0);
+        header.addView(sailing);
+        homeContent.addView(header);
 
         if (active != null) {
             LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(
@@ -1017,7 +1083,7 @@ private FrameLayout buildPickerOverlay() {
         vpnParams.topMargin = dp(14);
         homeContent.addView(buildVpnCard(), vpnParams);
 
-        LinearLayout monitorHeader = sectionHeader("Monitoring", "Live");
+        LinearLayout monitorHeader = sectionHeader("Bounty Board", "Live");
         LinearLayout.LayoutParams mhParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         mhParams.topMargin = dp(20);
@@ -1025,7 +1091,7 @@ private FrameLayout buildPickerOverlay() {
         homeContent.addView(monitorHeader, mhParams);
         homeContent.addView(buildMonitoringStrip());
 
-        LinearLayout agentHeader = sectionHeader("Agent kamu", accounts.size() + " agent");
+        LinearLayout agentHeader = sectionHeader("Kru Kamu", accounts.size() + " kru");
         LinearLayout.LayoutParams ahParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ahParams.topMargin = dp(20);
@@ -1035,7 +1101,7 @@ private FrameLayout buildPickerOverlay() {
             homeContent.addView(buildAccountCard(account));
         }
 
-        TextView note = homeText("Token adalah estimasi dari aktivitas yang terlihat di Muse Deck, "
+        TextView note = homeText("Bounty adalah estimasi token dari aktivitas yang terlihat di Muse Deck, "
                 + "bukan sisa kuota resmi Muse.", 11, mutedColor, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(dp(10), dp(8), dp(10), 0);
@@ -1048,51 +1114,83 @@ private FrameLayout buildPickerOverlay() {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(homeText(title, 17, textColor, true), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(homeText(right, 13, accentColor, true));
+        row.addView(homeText(right, 13, PIRATE_GOLD, true));
         return row;
     }
 
     private View buildHomeHero(Account account) {
-        LinearLayout hero = new LinearLayout(this);
-        hero.setOrientation(LinearLayout.HORIZONTAL);
-        hero.setGravity(Gravity.CENTER_VERTICAL);
-        hero.setPadding(dp(20), dp(18), dp(18), dp(18));
-        hero.setBackground(gradient(accentColor, Color.rgb(96, 165, 250), 26));
-        hero.setElevation(dp(8));
+        LinearLayout poster = new LinearLayout(this);
+        poster.setOrientation(LinearLayout.VERTICAL);
+        poster.setPadding(dp(20), dp(16), dp(20), dp(16));
+        poster.setBackground(roundedStroke(cardColor, PIRATE_WOOD, 18, 2));
+        poster.setElevation(dp(6));
 
+        TextView wanted = homeText("W A N T E D", 17, textColor, true);
+        wanted.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        wanted.setGravity(Gravity.CENTER);
+        poster.addView(wanted);
+        TextView dead = homeText("AGENT AKTIF · DEAD OR ALIVE", 9, mutedColor, true);
+        dead.setLetterSpacing(0.22f);
+        dead.setGravity(Gravity.CENTER);
+        dead.setPadding(0, dp(4), 0, dp(14));
+        poster.addView(dead);
+
+        LinearLayout heroRow = new LinearLayout(this);
+        heroRow.setOrientation(LinearLayout.HORIZONTAL);
+        heroRow.setGravity(Gravity.CENTER_VERTICAL);
+        heroRow.addView(avatarView(account, 96, true),
+                new LinearLayout.LayoutParams(dp(96), dp(96)));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        TextView badge = chip("✦  AGENT AKTIF", Color.WHITE);
-        badge.setTextColor(Color.WHITE);
-        badge.setBackground(rounded(Color.argb(70, 255, 255, 255),
-                Color.argb(90, 255, 255, 255), 999));
-        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
+        texts.setPadding(dp(16), 0, dp(6), 0);
+        texts.addView(homeText(account.name, 25, textColor, true));
+        TextView role = homeText("Jolly Roger " + account.jollyRoger + "\n"
+                + (account.note == null || account.note.isEmpty()
+                        ? jrRole(account.jollyRoger) : account.note), 13, mutedColor, false);
+        role.setPadding(0, dp(5), 0, 0);
+        role.setLineSpacing(dp(2), 1f);
+        texts.addView(role);
+        boolean working = account.working || account.loading;
+        TextView status = chip((working ? "●  " : "○  ") + statusLabel(account)
+                + (working ? "" : " · di dek"),
+                working ? Color.rgb(30, 122, 67) : mutedColor);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        badgeParams.bottomMargin = dp(12);
-        texts.addView(badge, badgeParams);
-        TextView title = homeText(account.name + " siap\nmembantu kamu", 24, Color.WHITE, true);
-        texts.addView(title);
-        TextView note = homeText(account.note == null || account.note.isEmpty()
-                ? "Agent Muse" : account.note, 13, Color.rgb(238, 238, 255), false);
-        note.setPadding(0, dp(8), dp(8), 0);
-        note.setSingleLine(true);
-        texts.addView(note);
-        hero.addView(texts, new LinearLayout.LayoutParams(0,
+        statusParams.topMargin = dp(10);
+        texts.addView(status, statusParams);
+        heroRow.addView(texts, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        poster.addView(heroRow);
 
-        LinearLayout avatarColumn = new LinearLayout(this);
-        avatarColumn.setOrientation(LinearLayout.VERTICAL);
-        avatarColumn.setGravity(Gravity.CENTER_HORIZONTAL);
-        avatarColumn.addView(avatarView(account, 92, true),
-                new LinearLayout.LayoutParams(dp(92), dp(92)));
+        View divider = new View(this);
+        divider.setBackgroundColor(borderColor);
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        dividerParams.topMargin = dp(16);
+        dividerParams.bottomMargin = dp(12);
+        poster.addView(divider, dividerParams);
+
+        LinearLayout bountyRow = new LinearLayout(this);
+        bountyRow.setOrientation(LinearLayout.HORIZONTAL);
+        bountyRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout bountyTexts = new LinearLayout(this);
+        bountyTexts.setOrientation(LinearLayout.VERTICAL);
+        TextView bountyLabel = homeText("BOUNTY · ESTIMASI TOKEN", 9, mutedColor, true);
+        bountyLabel.setLetterSpacing(0.18f);
+        bountyTexts.addView(bountyLabel);
+        TextView bountyValue = homeText(bountyLabel(account.estimatedTokens), 20, textColor, true);
+        bountyValue.setPadding(0, dp(3), 0, 0);
+        bountyTexts.addView(bountyValue);
+        bountyRow.addView(bountyTexts, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button chat = new Button(this);
-        chat.setText("Chat  ›");
+        chat.setText("Buka Agent");
         chat.setTextSize(14);
         chat.setTypeface(Typeface.DEFAULT_BOLD);
         chat.setAllCaps(false);
-        chat.setTextColor(accentColor);
-        chat.setBackground(rounded(Color.WHITE, Color.WHITE, 999));
-        chat.setPadding(dp(22), dp(8), dp(22), dp(8));
+        chat.setTextColor(Color.WHITE);
+        chat.setBackground(rounded(PIRATE_RED, PIRATE_RED, 12));
+        chat.setPadding(dp(20), dp(10), dp(20), dp(10));
         chat.setMinWidth(0);
         chat.setMinimumWidth(0);
         chat.setOnClickListener(v -> {
@@ -1100,12 +1198,9 @@ private FrameLayout buildPickerOverlay() {
             hideOverlays();
             updateNavSelection();
         });
-        LinearLayout.LayoutParams chatParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        chatParams.topMargin = dp(10);
-        avatarColumn.addView(chat, chatParams);
-        hero.addView(avatarColumn);
-        return hero;
+        bountyRow.addView(chat);
+        poster.addView(bountyRow);
+        return poster;
     }
 
     private View buildVpnCard() {
@@ -1113,24 +1208,28 @@ private FrameLayout buildPickerOverlay() {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        card.setBackground(rounded(cardColor, borderColor, 22));
+        card.setBackground(rounded(cardColor, borderColor, 18));
         card.setElevation(dp(3));
 
-        TextView icon = homeText("◉", 20, accentColor, true);
+        TextView icon = homeText("◎", 22, PIRATE_GOLD, true);
         icon.setGravity(Gravity.CENTER);
-        icon.setBackground(rounded(cardActiveColor, Color.TRANSPARENT, 999));
+        icon.setBackground(rounded(Color.TRANSPARENT, PIRATE_GOLD, 999));
         card.addView(icon, new LinearLayout.LayoutParams(dp(46), dp(46)));
 
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         texts.setPadding(dp(14), 0, dp(10), 0);
-        vpnTitleText = homeText(vpnActive ? "VPN aktif" : "VPN tidak aktif", 16, textColor, true);
+        vpnTitleText = homeText(vpnActive ? "Log Pose · VPN Aktif" : "Log Pose · VPN Tidak Aktif",
+                16, textColor, true);
         texts.addView(vpnTitleText);
         vpnLocationText = homeText(vpnLocation.isEmpty() ? "Mengecek lokasi IP…" : vpnLocation,
                 13, mutedColor, false);
         vpnLocationText.setPadding(0, dp(3), 0, 0);
         vpnLocationText.setSingleLine(true);
         texts.addView(vpnLocationText);
+        TextView vpnHint = homeText("Status saja, bukan tombol", 11, mutedColor, false);
+        vpnHint.setPadding(0, dp(2), 0, 0);
+        texts.addView(vpnHint);
         card.addView(texts, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -1161,10 +1260,10 @@ private FrameLayout buildPickerOverlay() {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(18), dp(16), dp(14), dp(16));
-        card.setBackground(rounded(cardActiveColor, accentColor, 22));
+        card.setBackground(rounded(cardActiveColor, PIRATE_GOLD, 18));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.addView(homeText("⬆  Update tersedia", 16, textColor, true));
+        texts.addView(homeText("News Coo · Update tersedia", 16, textColor, true));
         TextView sub = homeText("Versi " + updateVersionName
                 + (updateNotes.isEmpty() ? "" : " · " + updateNotes), 13, mutedColor, false);
         sub.setPadding(0, dp(3), dp(8), 0);
@@ -1178,7 +1277,7 @@ private FrameLayout buildPickerOverlay() {
         button.setTypeface(Typeface.DEFAULT_BOLD);
         button.setTextSize(14);
         button.setPadding(dp(20), dp(10), dp(20), dp(10));
-        button.setBackground(gradient(accentColor, lighten(accentColor, 0.25f), 999));
+        button.setBackground(gradient(PIRATE_RED, lighten(PIRATE_RED, 0.18f), 999));
         button.setOnClickListener(v -> downloadAndInstallUpdate());
         card.addView(button, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1214,7 +1313,7 @@ private FrameLayout buildPickerOverlay() {
                         if (homeOverlay != null
                                 && homeOverlay.getVisibility() == View.VISIBLE) renderHome();
                         if (announce) Toast.makeText(this,
-                                "Update " + updateVersionName + " tersedia di Beranda.",
+                                "Update " + updateVersionName + " tersedia di Kapal.",
                                 Toast.LENGTH_LONG).show();
                     } else if (announce) {
                         Toast.makeText(this, "Sudah versi terbaru (" + APP_VERSION_NAME + ").",
@@ -1371,7 +1470,7 @@ private FrameLayout buildPickerOverlay() {
     }
 
     private void updateVpnTexts() {
-        if (vpnTitleText != null) vpnTitleText.setText(vpnActive ? "VPN aktif" : "VPN tidak aktif");
+        if (vpnTitleText != null) vpnTitleText.setText(vpnActive ? "Log Pose · VPN Aktif" : "Log Pose · VPN Tidak Aktif");
         if (vpnStateText != null) {
             vpnStateText.setText(vpnActive ? "● Terhubung" : "○ Tidak terhubung");
             vpnStateText.setTextColor(vpnActive ? Color.rgb(22, 163, 74) : mutedColor);
@@ -1404,28 +1503,35 @@ private FrameLayout buildPickerOverlay() {
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(16), dp(14), dp(16), dp(14));
             boolean working = account.working || account.loading;
-            card.setBackground(rounded(cardColor, working ? accentColor : borderColor, 20));
+            card.setBackground(rounded(cardColor, working ? PIRATE_GOLD : borderColor, 18));
             card.setElevation(dp(3));
-            TextView name = homeText((working ? "● " : "○ ") + account.name, 14, textColor, true);
+            LinearLayout topRow = new LinearLayout(this);
+            topRow.setOrientation(LinearLayout.HORIZONTAL);
+            topRow.setGravity(Gravity.CENTER_VERTICAL);
+            topRow.addView(avatarView(account, 36, account.id.equals(activeId)),
+                    new LinearLayout.LayoutParams(dp(36), dp(36)));
+            TextView name = homeText(account.name, 14, textColor, true);
             name.setSingleLine(true);
-            card.addView(name);
-            TextView status = homeText(statusLabel(account), 13,
+            name.setPadding(dp(10), 0, 0, 0);
+            topRow.addView(name);
+            card.addView(topRow);
+            TextView status = homeText((working ? "● " : "○ ") + statusLabel(account), 13,
                     working ? Color.rgb(22, 163, 74) : mutedColor, true);
-            status.setPadding(0, dp(7), 0, 0);
+            status.setPadding(0, dp(9), 0, 0);
             card.addView(status);
-            TextView tokens = homeText(tokenLabel(account.estimatedTokens), 12, noteColor, false);
+            TextView tokens = homeText(bountyLabel(account.estimatedTokens), 12, noteColor, false);
             tokens.setPadding(0, dp(4), 0, 0);
             card.addView(tokens);
             ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
             bar.setMax(100);
             bar.setProgress((int) Math.min(100, account.estimatedTokens * 100 / maxTokens));
-            bar.getProgressDrawable().setTint(account.color);
+            bar.getProgressDrawable().setTint(PIRATE_GOLD);
             LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(6));
             barParams.topMargin = dp(10);
             card.addView(bar, barParams);
             card.setOnClickListener(v -> switchAccount(account.id));
-            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(dp(152),
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(dp(164),
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             cardParams.rightMargin = dp(10);
             row.addView(card, cardParams);
@@ -1462,46 +1568,105 @@ private FrameLayout buildPickerOverlay() {
     private void renderMonitor() {
         if (monitorContent == null) return;
         monitorContent.removeAllViews();
-        monitorContent.addView(homeText("Monitoring agent", 22, textColor, true));
-        TextView sub = homeText("Status bekerja/idle dan estimasi token tiap akun. "
-                + "Token adalah estimasi, bukan sisa kuota resmi Muse.", 13, mutedColor, false);
+        monitorContent.addView(homeText("Bounty Board", 22, textColor, true));
+        TextView sub = homeText("Peringkat bounty kru dari estimasi token. "
+                + "Bounty adalah estimasi, bukan sisa kuota resmi Muse.", 13, mutedColor, false);
         sub.setPadding(0, dp(6), dp(12), dp(16));
         monitorContent.addView(sub);
+
+        long total = 0;
+        int workingCount = 0;
+        int idleCount = 0;
+        int notLoggedIn = 0;
         long maxTokens = 1;
-        for (Account account : accounts) maxTokens = Math.max(maxTokens, account.estimatedTokens);
         for (Account account : accounts) {
+            total += Math.max(0, account.estimatedTokens);
+            maxTokens = Math.max(maxTokens, account.estimatedTokens);
+            if (account.working || account.loading) workingCount++;
+            else if (!account.seenLoggedIn && account.lastOpenedAt == 0) notLoggedIn++;
+            else idleCount++;
+        }
+        LinearLayout totalCard = new LinearLayout(this);
+        totalCard.setOrientation(LinearLayout.VERTICAL);
+        totalCard.setGravity(Gravity.CENTER_HORIZONTAL);
+        totalCard.setPadding(dp(18), dp(16), dp(18), dp(16));
+        totalCard.setBackground(roundedStroke(cardColor, PIRATE_GOLD, 18, 2));
+        totalCard.setElevation(dp(4));
+        TextView totalLabel = homeText("TOTAL BOUNTY SELURUH KRU", 10, mutedColor, true);
+        totalLabel.setLetterSpacing(0.18f);
+        totalLabel.setGravity(Gravity.CENTER);
+        totalCard.addView(totalLabel);
+        TextView totalValue = homeText(bountyLabel(total), 29, textColor, true);
+        totalValue.setGravity(Gravity.CENTER);
+        totalValue.setPadding(0, dp(5), 0, 0);
+        totalCard.addView(totalValue);
+        TextView totalSub = homeText(workingCount + " kru sedang bekerja · " + idleCount
+                + " idle · " + notLoggedIn + " belum login", 12, mutedColor, false);
+        totalSub.setGravity(Gravity.CENTER);
+        totalSub.setPadding(0, dp(5), 0, 0);
+        totalCard.addView(totalSub);
+        LinearLayout.LayoutParams totalParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        totalParams.bottomMargin = dp(14);
+        monitorContent.addView(totalCard, totalParams);
+
+        List<Account> ranked = new ArrayList<>(accounts);
+        Collections.sort(ranked, new Comparator<Account>() {
+            @Override public int compare(Account a, Account b) {
+                return Long.compare(b.estimatedTokens, a.estimatedTokens);
+            }
+        });
+        int rank = 1;
+        for (Account account : ranked) {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(18), dp(16), dp(18), dp(16));
+            card.setPadding(dp(16), dp(14), dp(16), dp(14));
             boolean working = account.working || account.loading;
-            card.setBackground(rounded(cardColor, working ? accentColor : borderColor, 22));
+            card.setBackground(rounded(cardColor, working ? PIRATE_GOLD : borderColor, 18));
             card.setElevation(dp(3));
             LinearLayout top = new LinearLayout(this);
             top.setOrientation(LinearLayout.HORIZONTAL);
             top.setGravity(Gravity.CENTER_VERTICAL);
-            top.addView(avatarView(account, 48, account.id.equals(activeId)),
-                    new LinearLayout.LayoutParams(dp(48), dp(48)));
+            TextView rankText = homeText("#" + rank, 18, PIRATE_GOLD, true);
+            rankText.setTypeface(Typeface.SERIF, Typeface.BOLD);
+            rankText.setGravity(Gravity.CENTER);
+            top.addView(rankText, new LinearLayout.LayoutParams(dp(34), dp(48)));
+            top.addView(avatarView(account, 46, account.id.equals(activeId)),
+                    new LinearLayout.LayoutParams(dp(46), dp(46)));
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
-            texts.setPadding(dp(14), 0, dp(10), 0);
-            texts.addView(homeText(account.name, 16, textColor, true));
-            texts.addView(homeText(account.note == null || account.note.isEmpty()
-                    ? "Agent Muse" : account.note, 13, mutedColor, false));
+            texts.setPadding(dp(12), 0, dp(10), 0);
+            texts.addView(homeText(account.name + " · " + account.jollyRoger, 15, textColor, true));
+            TextView roleText = homeText(account.note == null || account.note.isEmpty()
+                    ? jrRole(account.jollyRoger) : account.note, 12, mutedColor, false);
+            roleText.setSingleLine(true);
+            texts.addView(roleText);
             top.addView(texts, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            top.addView(homeText(statusLabel(account), 13,
-                    working ? Color.rgb(22, 163, 74) : mutedColor, true));
+            LinearLayout right = new LinearLayout(this);
+            right.setOrientation(LinearLayout.VERTICAL);
+            right.setGravity(Gravity.END);
+            TextView value = homeText(bountyLabel(account.estimatedTokens), 14, textColor, true);
+            value.setGravity(Gravity.END);
+            right.addView(value);
+            TextView status = homeText(statusLabel(account), 12,
+                    working ? Color.rgb(22, 163, 74) : mutedColor, true);
+            status.setGravity(Gravity.END);
+            status.setPadding(0, dp(3), 0, 0);
+            right.addView(status);
+            top.addView(right);
             card.addView(top);
-            TextView tokens = homeText("Estimasi token: " + tokenLabel(account.estimatedTokens)
-                    + (account.lastActiveAt == 0 ? "" : "  ·  Terakhir aktif "
-                    + new SimpleDateFormat("d MMM, HH:mm", new Locale("id", "ID"))
-                            .format(new Date(account.lastActiveAt))), 13, noteColor, false);
-            tokens.setPadding(0, dp(14), dp(8), 0);
-            card.addView(tokens);
+            if (account.lastActiveAt != 0) {
+                TextView lastActive = homeText("Terakhir aktif "
+                        + new SimpleDateFormat("d MMM, HH:mm", new Locale("id", "ID"))
+                                .format(new Date(account.lastActiveAt)), 12, noteColor, false);
+                lastActive.setPadding(dp(46), dp(10), dp(8), 0);
+                card.addView(lastActive);
+            }
             ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
             bar.setMax(100);
             bar.setProgress((int) Math.min(100, account.estimatedTokens * 100 / maxTokens));
-            bar.getProgressDrawable().setTint(account.color);
+            bar.getProgressDrawable().setTint(PIRATE_GOLD);
             LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(7));
             barParams.topMargin = dp(10);
@@ -1511,6 +1676,7 @@ private FrameLayout buildPickerOverlay() {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             cardParams.bottomMargin = dp(12);
             monitorContent.addView(card, cardParams);
+            rank++;
         }
     }
 
@@ -1695,7 +1861,7 @@ private void renderAccountList() {
         if (accountList == null) return;
         accountList.removeAllViews();
         if (agentCountChip != null) {
-            agentCountChip.setText(accounts.size() + " agent");
+            agentCountChip.setText(accounts.size() + " kru");
         }
         String query = searchInput == null ? "" : searchInput.getText().toString().trim().toLowerCase(Locale.ROOT);
 
@@ -1708,7 +1874,7 @@ private void renderAccountList() {
                 animateIn(hero, animationIndex++);
             }
             TextView section = new TextView(this);
-            section.setText("Agent kamu");
+            section.setText("Kru kamu");
             section.setTextColor(mutedColor);
             section.setTextSize(15);
             section.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1719,7 +1885,7 @@ private void renderAccountList() {
 
         int shown = 0;
         for (Account account : accounts) {
-            String haystack = (account.name + " " + account.note).toLowerCase(Locale.ROOT);
+            String haystack = (account.name + " " + account.note + " " + account.jollyRoger).toLowerCase(Locale.ROOT);
             if (!query.isEmpty() && !haystack.contains(query)) continue;
             View card = buildAccountCard(account);
             accountList.addView(card);
@@ -1740,13 +1906,13 @@ private void renderAccountList() {
             icon.setGravity(Gravity.CENTER);
             empty.addView(icon);
             TextView emptyText = new TextView(this);
-            emptyText.setText("Agent tidak ditemukan");
+            emptyText.setText("Kru tidak ditemukan");
             emptyText.setTextColor(textColor);
             emptyText.setTypeface(Typeface.DEFAULT_BOLD);
             emptyText.setGravity(Gravity.CENTER);
             empty.addView(emptyText);
             TextView emptyHint = new TextView(this);
-            emptyHint.setText("Coba kata kunci nama atau peran lain.");
+            emptyHint.setText("Coba kata kunci nama, peran, atau Jolly Roger lain.");
             emptyHint.setTextColor(mutedColor);
             emptyHint.setGravity(Gravity.CENTER);
             empty.addView(emptyHint);
@@ -1771,16 +1937,16 @@ private void renderAccountList() {
         hero.setOrientation(LinearLayout.HORIZONTAL);
         hero.setGravity(Gravity.CENTER_VERTICAL);
         hero.setPadding(dp(18), dp(16), dp(14), dp(16));
-        hero.setBackground(gradient(accentColor, Color.rgb(96, 165, 250), 24));
-        hero.setElevation(dp(8));
+        hero.setBackground(roundedStroke(cardColor, PIRATE_GOLD, 18, 2));
+        hero.setElevation(dp(6));
 
         hero.addView(avatarView(account, 64, true), new LinearLayout.LayoutParams(dp(64), dp(64)));
 
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(12), 0, dp(6), 0);
+        texts.setPadding(dp(14), 0, dp(6), 0);
 
-        TextView badge = chip("●  Agent aktif", Color.WHITE);
+        TextView badge = chip("●  AGENT AKTIF", PIRATE_GOLD);
         LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         badgeParams.bottomMargin = dp(5);
@@ -1788,15 +1954,17 @@ private void renderAccountList() {
 
         TextView name = new TextView(this);
         name.setText(account.name);
-        name.setTextColor(Color.WHITE);
+        name.setTextColor(textColor);
         name.setTextSize(20);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setSingleLine(true);
         texts.addView(name);
 
         TextView note = new TextView(this);
-        note.setText(account.note == null || account.note.isEmpty() ? "Agent Muse" : account.note);
-        note.setTextColor(Color.rgb(238, 238, 255));
+        note.setText("Jolly Roger " + account.jollyRoger + " · "
+                + (account.note == null || account.note.isEmpty()
+                        ? jrRole(account.jollyRoger) : account.note));
+        note.setTextColor(noteColor);
         note.setTextSize(13);
         note.setSingleLine(true);
         texts.addView(note);
@@ -1806,7 +1974,7 @@ private void renderAccountList() {
                 ? "Siap untuk login pertama"
                 : "Terakhir dibuka " + new SimpleDateFormat("d MMM, HH:mm", new Locale("id", "ID"))
                         .format(new Date(account.lastOpenedAt)));
-        last.setTextColor(Color.rgb(225, 228, 255));
+        last.setTextColor(mutedColor);
         last.setTextSize(12);
         last.setPadding(0, dp(4), 0, 0);
         texts.addView(last);
@@ -1819,7 +1987,6 @@ private void renderAccountList() {
         return hero;
     }
 
-    
 private View buildAccountCard(Account account) {
         boolean active = account.id.equals(activeId);
 
@@ -1828,7 +1995,7 @@ private View buildAccountCard(Account account) {
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(16), dp(15), dp(12), dp(15));
         card.setMinimumHeight(dp(82));
-        card.setBackground(rounded(cardColor, active ? accentColor : borderColor, 22));
+        card.setBackground(roundedStroke(cardColor, active ? PIRATE_GOLD : borderColor, 18, active ? 2 : 1));
         card.setElevation(active ? dp(6) : dp(2));
         card.setOnClickListener(v -> switchAccount(account.id));
 
@@ -1850,7 +2017,7 @@ private View buildAccountCard(Account account) {
         nameRow.addView(name, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (active) {
-            TextView activeChip = chip("Aktif", accentColor);
+            TextView activeChip = chip("Aktif", PIRATE_GOLD);
             LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             chipParams.leftMargin = dp(8);
@@ -1859,7 +2026,8 @@ private View buildAccountCard(Account account) {
         texts.addView(nameRow);
 
         TextView note = new TextView(this);
-        note.setText(account.note == null || account.note.isEmpty() ? "Tanpa catatan peran" : account.note);
+        note.setText(account.jollyRoger + " · " + (account.note == null || account.note.isEmpty()
+                ? jrRole(account.jollyRoger) : account.note));
         note.setTextColor(noteColor);
         note.setTextSize(13);
         note.setSingleLine(true);
@@ -1868,9 +2036,9 @@ private View buildAccountCard(Account account) {
 
         TextView last = new TextView(this);
         last.setText((account.working || account.loading)
-                ? "● Bekerja · " + tokenLabel(account.estimatedTokens)
+                ? "● Bekerja · " + bountyLabel(account.estimatedTokens)
                 : account.lastOpenedAt == 0
-                        ? "Belum login di Muse Deck"
+                        ? "Belum login · belum naik kapal"
                         : "Terakhir dibuka " + new SimpleDateFormat("d MMM, HH:mm", new Locale("id", "ID"))
                                 .format(new Date(account.lastOpenedAt)));
         last.setTextColor(mutedColor);
@@ -1886,7 +2054,7 @@ private View buildAccountCard(Account account) {
 
         TextView arrow = new TextView(this);
         arrow.setText(active ? "✓" : "›");
-        arrow.setTextColor(active ? accentLightColor : mutedColor);
+        arrow.setTextColor(active ? PIRATE_GOLD : mutedColor);
         arrow.setTextSize(active ? 16 : 22);
         arrow.setTypeface(Typeface.DEFAULT_BOLD);
         arrow.setGravity(Gravity.CENTER);
@@ -1901,40 +2069,302 @@ private View buildAccountCard(Account account) {
 
     private FrameLayout avatarView(Account account, int sizeDp, boolean active) {
         FrameLayout box = new FrameLayout(this);
-        boolean circle = sizeDp >= 54;
+        JollyRogerView medallion = new JollyRogerView(this, account.jollyRoger);
+        box.addView(medallion, matchParent());
+        // The real Muse account avatar stays as a small stamp in the corner.
         Bitmap bitmap = null;
         if (account.avatarPath != null && !account.avatarPath.isEmpty()) {
             bitmap = BitmapFactory.decodeFile(account.avatarPath);
         }
-        if (bitmap != null) {
-            ImageView image = new ImageView(this);
-            image.setImageBitmap(bitmap);
-            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            image.setBackground(rounded(Color.WHITE, Color.WHITE, circle ? 999 : 16));
-            image.setClipToOutline(true);
-            image.setOutlineProvider(new ViewOutlineProvider() {
+        if (bitmap != null && sizeDp >= 44) {
+            ImageView stamp = new ImageView(this);
+            stamp.setImageBitmap(bitmap);
+            stamp.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            stamp.setClipToOutline(true);
+            stamp.setOutlineProvider(new ViewOutlineProvider() {
                 @Override public void getOutline(View view, Outline outline) {
-                    if (circle) {
-                        outline.setOval(0, 0, view.getWidth(), view.getHeight());
-                    } else {
-                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(16));
-                    }
+                    outline.setOval(0, 0, view.getWidth(), view.getHeight());
                 }
             });
-            box.addView(image, matchParent());
-        } else {
-            TextView avatar = new TextView(this);
-            avatar.setText(initials(account.name));
-            avatar.setTextColor(Color.WHITE);
-            avatar.setTypeface(Typeface.DEFAULT_BOLD);
-            avatar.setTextSize(sizeDp >= 80 ? 30 : sizeDp >= 54 ? 22 : 16);
-            avatar.setGravity(Gravity.CENTER);
-            avatar.setBackground(gradient(lighten(account.color, 0.22f), account.color,
-                    circle ? 999 : 16));
-            box.addView(avatar, matchParent());
+            int stampSize = Math.max(dp(16), dp(sizeDp) * 2 / 5);
+            FrameLayout.LayoutParams stampParams = new FrameLayout.LayoutParams(
+                    stampSize, stampSize, Gravity.BOTTOM | Gravity.START);
+            box.addView(stamp, stampParams);
         }
         addStatusDot(box, account);
         return box;
+    }
+
+    /** Medallion avatar: black flag, gold ring, skull and the character's accessory. */
+    private class JollyRogerView extends View {
+        private final String kind;
+        private final int accent;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        JollyRogerView(android.content.Context context, String jollyRoger) {
+            super(context);
+            String[] entry = JOLLY_ROGERS[jrIndex(jollyRoger)];
+            kind = entry[3];
+            accent = Color.parseColor(entry[4]);
+            setContentDescription("Jolly Roger " + entry[0]);
+        }
+
+        private void fill(int color) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(color);
+        }
+
+        private void stroke(int color, float width) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(width);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setColor(color);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float size = Math.min(getWidth(), getHeight());
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            float r = size / 2f - Math.max(2f, size * 0.035f);
+            int bone = Color.rgb(245, 239, 224);
+            int skull = Color.rgb(247, 242, 226);
+            int ink = Color.rgb(20, 20, 20);
+
+            fill(ink);
+            canvas.drawCircle(cx, cy, r, paint);
+            stroke(PIRATE_GOLD, Math.max(2f, r * 0.07f));
+            canvas.drawCircle(cx, cy, r - Math.max(1f, r * 0.035f), paint);
+
+            // accessories behind the skull
+            if ("afro".equals(kind)) {
+                fill(accent);
+                canvas.drawCircle(cx - 0.34f * r, cy - 0.5f * r, 0.27f * r, paint);
+                canvas.drawCircle(cx, cy - 0.64f * r, 0.31f * r, paint);
+                canvas.drawCircle(cx + 0.34f * r, cy - 0.5f * r, 0.27f * r, paint);
+            } else if ("antler".equals(kind) || "horns".equals(kind)) {
+                stroke(accent, r * 0.11f);
+                canvas.drawLine(cx - 0.4f * r, cy - 0.38f * r, cx - 0.64f * r, cy - 0.8f * r, paint);
+                canvas.drawLine(cx + 0.4f * r, cy - 0.38f * r, cx + 0.64f * r, cy - 0.8f * r, paint);
+            } else if ("flame".equals(kind)) {
+                fill(accent);
+                Path flame = new Path();
+                flame.moveTo(cx, cy - 0.95f * r);
+                flame.quadTo(cx + 0.24f * r, cy - 0.6f * r, cx + 0.06f * r, cy - 0.42f * r);
+                flame.quadTo(cx - 0.1f * r, cy - 0.62f * r, cx - 0.3f * r, cy - 0.38f * r);
+                flame.quadTo(cx - 0.34f * r, cy - 0.16f * r, cx - 0.12f * r, cy - 0.14f * r);
+                flame.lineTo(cx + 0.2f * r, cy - 0.14f * r);
+                flame.quadTo(cx + 0.36f * r, cy - 0.4f * r, cx + 0.18f * r, cy - 0.66f * r);
+                flame.close();
+                canvas.drawPath(flame, paint);
+            } else if ("star".equals(kind)) {
+                fill(accent);
+                Path star = new Path();
+                for (int i = 0; i < 10; i++) {
+                    double ang = -Math.PI / 2 + i * Math.PI / 5;
+                    float rad = (i % 2 == 0 ? 0.3f : 0.13f) * r;
+                    float x = cx + (float) Math.cos(ang) * rad;
+                    float y = cy - 0.7f * r + (float) Math.sin(ang) * rad;
+                    if (i == 0) star.moveTo(x, y); else star.lineTo(x, y);
+                }
+                star.close();
+                canvas.drawPath(star, paint);
+            } else if ("feather".equals(kind)) {
+                stroke(accent, r * 0.13f);
+                canvas.drawArc(new RectF(cx - 0.75f * r, cy - 0.85f * r, cx + 0.75f * r, cy + 0.55f * r),
+                        200, 140, false, paint);
+            }
+
+            // crossbones
+            stroke(bone, r * 0.13f);
+            canvas.drawLine(cx - 0.55f * r, cy + 0.62f * r, cx + 0.55f * r, cy + 0.28f * r, paint);
+            canvas.drawLine(cx + 0.55f * r, cy + 0.62f * r, cx - 0.55f * r, cy + 0.28f * r, paint);
+            fill(bone);
+            canvas.drawCircle(cx - 0.55f * r, cy + 0.62f * r, 0.11f * r, paint);
+            canvas.drawCircle(cx + 0.55f * r, cy + 0.28f * r, 0.11f * r, paint);
+            canvas.drawCircle(cx + 0.55f * r, cy + 0.62f * r, 0.11f * r, paint);
+            canvas.drawCircle(cx - 0.55f * r, cy + 0.28f * r, 0.11f * r, paint);
+
+            // skull
+            fill(skull);
+            canvas.drawOval(new RectF(cx - 0.52f * r, cy - 0.53f * r, cx + 0.52f * r, cy + 0.43f * r), paint);
+            canvas.drawRoundRect(new RectF(cx - 0.24f * r, cy + 0.3f * r, cx + 0.24f * r, cy + 0.56f * r),
+                    0.1f * r, 0.1f * r, paint);
+            fill(ink);
+            canvas.drawCircle(cx - 0.2f * r, cy - 0.04f * r, 0.13f * r, paint);
+            canvas.drawCircle(cx + 0.2f * r, cy - 0.04f * r, 0.13f * r, paint);
+            Path nose = new Path();
+            nose.moveTo(cx, cy + 0.08f * r);
+            nose.lineTo(cx - 0.08f * r, cy + 0.24f * r);
+            nose.lineTo(cx + 0.08f * r, cy + 0.24f * r);
+            nose.close();
+            canvas.drawPath(nose, paint);
+            stroke(ink, Math.max(1.2f, r * 0.045f));
+            for (float dx : new float[]{-0.12f, 0f, 0.12f}) {
+                canvas.drawLine(cx + dx * r, cy + 0.34f * r, cx + dx * r, cy + 0.52f * r, paint);
+            }
+
+            // accessories in front
+            switch (kind) {
+                case "hat": {
+                    fill(accent);
+                    canvas.drawOval(new RectF(cx - 0.68f * r, cy - 0.6f * r, cx + 0.68f * r, cy - 0.24f * r), paint);
+                    canvas.drawArc(new RectF(cx - 0.38f * r, cy - 0.8f * r, cx + 0.38f * r, cy - 0.12f * r),
+                            180, 180, true, paint);
+                    fill(PIRATE_RED);
+                    canvas.drawRect(cx - 0.38f * r, cy - 0.52f * r, cx + 0.38f * r, cy - 0.42f * r, paint);
+                    break;
+                }
+                case "bigmom": {
+                    fill(accent);
+                    canvas.drawOval(new RectF(cx - 0.62f * r, cy - 0.58f * r, cx + 0.62f * r, cy - 0.26f * r), paint);
+                    canvas.drawArc(new RectF(cx - 0.34f * r, cy - 0.86f * r, cx + 0.34f * r, cy - 0.14f * r),
+                            180, 180, true, paint);
+                    fill(Color.rgb(217, 58, 43));
+                    canvas.drawCircle(cx, cy - 0.62f * r, 0.09f * r, paint);
+                    break;
+                }
+                case "sabohat": {
+                    fill(accent);
+                    canvas.drawOval(new RectF(cx - 0.6f * r, cy - 0.56f * r, cx + 0.6f * r, cy - 0.28f * r), paint);
+                    canvas.drawRect(cx - 0.3f * r, cy - 0.88f * r, cx + 0.3f * r, cy - 0.42f * r, paint);
+                    stroke(Color.rgb(90, 60, 30), r * 0.07f);
+                    canvas.drawCircle(cx - 0.16f * r, cy - 0.58f * r, 0.11f * r, paint);
+                    canvas.drawCircle(cx + 0.16f * r, cy - 0.58f * r, 0.11f * r, paint);
+                    break;
+                }
+                case "bandana": {
+                    fill(accent);
+                    canvas.drawArc(new RectF(cx - 0.54f * r, cy - 0.64f * r, cx + 0.54f * r, cy + 0.08f * r),
+                            180, 180, true, paint);
+                    break;
+                }
+                case "orange": {
+                    fill(accent);
+                    canvas.drawCircle(cx + 0.48f * r, cy - 0.48f * r, 0.2f * r, paint);
+                    fill(Color.rgb(46, 125, 79));
+                    canvas.drawOval(new RectF(cx + 0.44f * r, cy - 0.76f * r, cx + 0.72f * r, cy - 0.62f * r), paint);
+                    break;
+                }
+                case "antler": {
+                    fill(accent);
+                    canvas.drawOval(new RectF(cx - 0.54f * r, cy - 0.58f * r, cx + 0.54f * r, cy - 0.22f * r), paint);
+                    break;
+                }
+                case "flower": {
+                    fill(accent);
+                    for (float[] o : new float[][]{{0, -0.14f}, {0.14f, 0}, {0, 0.14f}, {-0.14f, 0}}) {
+                        canvas.drawCircle(cx + (0.52f + o[0]) * r, cy + (-0.42f + o[1]) * r, 0.12f * r, paint);
+                    }
+                    fill(Color.rgb(242, 201, 76));
+                    canvas.drawCircle(cx + 0.52f * r, cy - 0.42f * r, 0.08f * r, paint);
+                    break;
+                }
+                case "scar": {
+                    stroke(accent, r * 0.07f);
+                    for (int i = 0; i < 3; i++) {
+                        canvas.drawLine(cx + (-0.34f + i * 0.14f) * r, cy - 0.24f * r,
+                                cx + (-0.2f + i * 0.14f) * r, cy + 0.06f * r, paint);
+                    }
+                    break;
+                }
+                case "spots": {
+                    fill(accent);
+                    canvas.drawCircle(cx - 0.4f * r, cy - 0.4f * r, 0.1f * r, paint);
+                    canvas.drawCircle(cx + 0.42f * r, cy - 0.34f * r, 0.08f * r, paint);
+                    canvas.drawCircle(cx + 0.3f * r, cy + 0.62f * r, 0.08f * r, paint);
+                    break;
+                }
+                case "snake": {
+                    stroke(accent, r * 0.12f);
+                    canvas.drawArc(new RectF(cx + 0.3f * r, cy - 0.62f * r, cx + 0.88f * r, cy + 0.58f * r),
+                            300, 220, false, paint);
+                    break;
+                }
+                case "moon": {
+                    fill(accent);
+                    canvas.drawArc(new RectF(cx - 0.62f * r, cy + 0.14f * r, cx + 0.62f * r, cy + 0.88f * r),
+                            15, 150, true, paint);
+                    break;
+                }
+                case "nose": {
+                    fill(PIRATE_RED);
+                    canvas.drawCircle(cx, cy + 0.14f * r, 0.16f * r, paint);
+                    break;
+                }
+                case "gear": {
+                    stroke(accent, r * 0.12f);
+                    canvas.drawCircle(cx + 0.52f * r, cy - 0.52f * r, 0.2f * r, paint);
+                    break;
+                }
+                case "beard": {
+                    fill(accent);
+                    canvas.drawArc(new RectF(cx - 0.44f * r, cy + 0.02f * r, cx + 0.44f * r, cy + 0.98f * r),
+                            10, 160, true, paint);
+                    break;
+                }
+                case "stache": {
+                    fill(accent);
+                    canvas.drawOval(new RectF(cx - 0.5f * r, cy + 0.18f * r, cx - 0.02f * r, cy + 0.4f * r), paint);
+                    canvas.drawOval(new RectF(cx + 0.02f * r, cy + 0.18f * r, cx + 0.5f * r, cy + 0.4f * r), paint);
+                    break;
+                }
+                case "swirl": {
+                    stroke(accent, r * 0.08f);
+                    canvas.drawArc(new RectF(cx + 0.16f * r, cy - 0.44f * r, cx + 0.54f * r, cy - 0.06f * r),
+                            0, 300, false, paint);
+                    break;
+                }
+                case "goggles": {
+                    stroke(accent, r * 0.08f);
+                    canvas.drawCircle(cx - 0.24f * r, cy - 0.34f * r, 0.17f * r, paint);
+                    canvas.drawCircle(cx + 0.24f * r, cy - 0.34f * r, 0.17f * r, paint);
+                    canvas.drawLine(cx - 0.07f * r, cy - 0.34f * r, cx + 0.07f * r, cy - 0.34f * r, paint);
+                    break;
+                }
+                case "glasses": {
+                    stroke(accent, r * 0.06f);
+                    canvas.drawRoundRect(new RectF(cx - 0.42f * r, cy - 0.18f * r, cx - 0.04f * r, cy + 0.1f * r),
+                            0.06f * r, 0.06f * r, paint);
+                    canvas.drawRoundRect(new RectF(cx + 0.04f * r, cy - 0.18f * r, cx + 0.42f * r, cy + 0.1f * r),
+                            0.06f * r, 0.06f * r, paint);
+                    break;
+                }
+                case "wave": {
+                    stroke(accent, r * 0.11f);
+                    Path wave = new Path();
+                    for (int i = 0; i <= 24; i++) {
+                        float x = cx + (-0.6f + 0.05f * i) * r;
+                        float y = cy + 0.62f * r + (float) Math.sin(i * 0.9) * 0.07f * r;
+                        if (i == 0) wave.moveTo(x, y); else wave.lineTo(x, y);
+                    }
+                    canvas.drawPath(wave, paint);
+                    break;
+                }
+                case "cross": {
+                    stroke(accent, r * 0.12f);
+                    canvas.drawLine(cx, cy - 0.84f * r, cx, cy - 0.34f * r, paint);
+                    canvas.drawLine(cx - 0.22f * r, cy - 0.64f * r, cx + 0.22f * r, cy - 0.64f * r, paint);
+                    break;
+                }
+                case "hook": {
+                    stroke(Color.rgb(192, 192, 200), r * 0.1f);
+                    canvas.drawArc(new RectF(cx + 0.34f * r, cy + 0.1f * r, cx + 0.82f * r, cy + 0.66f * r),
+                            90, 270, false, paint);
+                    break;
+                }
+                case "paw": {
+                    fill(accent);
+                    canvas.drawOval(new RectF(cx + 0.34f * r, cy + 0.34f * r, cx + 0.68f * r, cy + 0.62f * r), paint);
+                    canvas.drawCircle(cx + 0.36f * r, cy + 0.28f * r, 0.08f * r, paint);
+                    canvas.drawCircle(cx + 0.52f * r, cy + 0.22f * r, 0.08f * r, paint);
+                    canvas.drawCircle(cx + 0.68f * r, cy + 0.3f * r, 0.08f * r, paint);
+                    break;
+                }
+                default:
+                    break;
+            }
+        }
     }
 
     private void addStatusDot(FrameLayout box) {
@@ -1957,13 +2387,7 @@ private View buildAccountCard(Account account) {
 
     private FrameLayout emblemView() {
         FrameLayout emblem = new FrameLayout(this);
-        emblem.setBackground(gradient(accentColor, Color.rgb(96, 165, 250), 14));
-        TextView diamond = new TextView(this);
-        diamond.setText("◆");
-        diamond.setTextColor(Color.WHITE);
-        diamond.setTextSize(15);
-        diamond.setGravity(Gravity.CENTER);
-        emblem.addView(diamond, matchParent());
+        emblem.addView(new JollyRogerView(this, "Luffy"), matchParent());
         return emblem;
     }
 
@@ -1986,7 +2410,7 @@ private View buildAccountCard(Account account) {
 
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(22), dp(8), dp(22), 0);
+        form.setPadding(dp(22), dp(8), dp(22), dp(6));
 
         EditText nameInput = dialogInput("Nama agent, mis. Piko");
         nameInput.setText(isNew ? "Muse " + (accounts.size() + 1) : existing.name);
@@ -1998,9 +2422,51 @@ private View buildAccountCard(Account account) {
         form.addView(label("Peran / catatan"));
         form.addView(noteInput);
 
+        // Jolly Roger picker: one flag per crew member.
+        form.addView(label("Jolly Roger (avatar agent)"));
+        final String[] selectedJr = {isNew ? nextFreeJollyRoger() : existing.jollyRoger};
+        LinearLayout jrRow = new LinearLayout(this);
+        jrRow.setOrientation(LinearLayout.HORIZONTAL);
+        jrRow.setGravity(Gravity.CENTER_VERTICAL);
+        jrRow.setPadding(dp(14), dp(10), dp(14), dp(10));
+        jrRow.setBackground(rounded(cardColor, borderColor, 16));
+        final FrameLayout jrPreview = new FrameLayout(this);
+        jrPreview.addView(new JollyRogerView(this, selectedJr[0]), matchParent());
+        jrRow.addView(jrPreview, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        LinearLayout jrTexts = new LinearLayout(this);
+        jrTexts.setOrientation(LinearLayout.VERTICAL);
+        jrTexts.setPadding(dp(12), 0, dp(8), 0);
+        final TextView jrName = new TextView(this);
+        jrName.setText(selectedJr[0]);
+        jrName.setTextColor(textColor);
+        jrName.setTextSize(15);
+        jrName.setTypeface(Typeface.DEFAULT_BOLD);
+        jrTexts.addView(jrName);
+        final TextView jrRoleText = new TextView(this);
+        jrRoleText.setText(jrRole(selectedJr[0]) + " · ketuk buat ganti bendera");
+        jrRoleText.setTextColor(mutedColor);
+        jrRoleText.setTextSize(12);
+        jrTexts.addView(jrRoleText);
+        jrRow.addView(jrTexts, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView jrChevron = new TextView(this);
+        jrChevron.setText("›");
+        jrChevron.setTextColor(mutedColor);
+        jrChevron.setTextSize(22);
+        jrChevron.setTypeface(Typeface.DEFAULT_BOLD);
+        jrRow.addView(jrChevron);
+        jrRow.setOnClickListener(v -> showJollyRogerPicker(existing, picked -> {
+            selectedJr[0] = picked;
+            jrPreview.removeAllViews();
+            jrPreview.addView(new JollyRogerView(this, picked), matchParent());
+            jrName.setText(picked);
+            jrRoleText.setText(jrRole(picked) + " · ketuk buat ganti bendera");
+        }));
+        form.addView(jrRow);
+
         if (!isNew) {
             Button avatarButton = new Button(this);
-            avatarButton.setText("Pilih avatar dari galeri");
+            avatarButton.setText("Pilih foto akun dari galeri (stempel kecil)");
             avatarButton.setAllCaps(false);
             avatarButton.setTextColor(accentColor);
             avatarButton.setTypeface(Typeface.DEFAULT_BOLD);
@@ -2045,11 +2511,14 @@ private View buildAccountCard(Account account) {
         }
         form.addView(colors);
 
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(form);
+
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle(isNew ? "Tambah akun Muse" : "Edit " + existing.name)
-                .setView(form)
+                .setTitle(isNew ? "Rekrut Kru Baru" : "Edit " + existing.name)
+                .setView(scroll)
                 .setNegativeButton("Batal", null)
-                .setPositiveButton("Simpan", (dialog, which) -> {
+                .setPositiveButton(isNew ? "Rekrut" : "Simpan", (dialog, which) -> {
                     String name = nameInput.getText().toString().trim();
                     if (name.isEmpty()) name = "Muse";
                     String note = noteInput.getText().toString().trim();
@@ -2059,6 +2528,7 @@ private View buildAccountCard(Account account) {
                                 id,
                                 "muse_" + id.replace("-", ""),
                                 name, note, selectedColor[0], 0L);
+                        account.jollyRoger = selectedJr[0];
                         accounts.add(account);
                         saveAccounts();
                         switchAccount(account.id);
@@ -2066,6 +2536,7 @@ private View buildAccountCard(Account account) {
                         existing.name = name;
                         existing.note = note;
                         existing.color = selectedColor[0];
+                        existing.jollyRoger = selectedJr[0];
                         saveAccounts();
                         updateTopBar();
                         refreshVisibleLists();
@@ -2073,16 +2544,105 @@ private View buildAccountCard(Account account) {
                 });
 
         if (!isNew && accounts.size() > 1) {
-            builder.setNeutralButton("Hapus akun", (dialog, which) -> confirmDelete(existing));
+            builder.setNeutralButton("Hapus kru", (dialog, which) -> confirmDelete(existing));
         }
         AlertDialog dialog = builder.show();
         styleDialog(dialog);
     }
 
+    private String nextFreeJollyRoger() {
+        for (String[] entry : JOLLY_ROGERS) {
+            boolean used = false;
+            for (Account account : accounts) {
+                if (entry[0].equals(account.jollyRoger)) { used = true; break; }
+            }
+            if (!used) return entry[0];
+        }
+        return JOLLY_ROGERS[accounts.size() % JOLLY_ROGERS.length][0];
+    }
+
+    private void showJollyRogerPicker(Account existing, Consumer<String> onPick) {
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(18), dp(8), dp(18), dp(12));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Pilih Jolly Roger")
+                .setView(scroll)
+                .setNegativeButton("Batal", null)
+                .create();
+
+        String currentGroup = "";
+        for (String[] entry : JOLLY_ROGERS) {
+            if (!entry[1].equals(currentGroup)) {
+                currentGroup = entry[1];
+                TextView group = new TextView(this);
+                group.setText(currentGroup);
+                group.setTextColor(mutedColor);
+                group.setTextSize(12);
+                group.setTypeface(Typeface.DEFAULT_BOLD);
+                group.setLetterSpacing(0.08f);
+                group.setPadding(dp(4), dp(16), dp(4), dp(8));
+                list.addView(group);
+            }
+            Account owner = null;
+            for (Account account : accounts) {
+                if (entry[0].equals(account.jollyRoger)
+                        && (existing == null || !account.id.equals(existing.id))) {
+                    owner = account;
+                    break;
+                }
+            }
+            final Account usedBy = owner;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(12), dp(9), dp(14), dp(9));
+            row.setBackground(rounded(cardColor, borderColor, 16));
+            if (usedBy != null) row.setAlpha(0.45f);
+            FrameLayout medal = new FrameLayout(this);
+            medal.addView(new JollyRogerView(this, entry[0]), matchParent());
+            row.addView(medal, new LinearLayout.LayoutParams(dp(46), dp(46)));
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            texts.setPadding(dp(12), 0, dp(8), 0);
+            TextView name = new TextView(this);
+            name.setText(entry[0]);
+            name.setTextColor(textColor);
+            name.setTextSize(15);
+            name.setTypeface(Typeface.DEFAULT_BOLD);
+            texts.addView(name);
+            TextView role = new TextView(this);
+            role.setText(usedBy != null ? "Dipakai " + usedBy.name : entry[2]);
+            role.setTextColor(mutedColor);
+            role.setTextSize(12);
+            texts.addView(role);
+            row.addView(texts, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.setOnClickListener(v -> {
+                if (usedBy != null) {
+                    Toast.makeText(this, "Jolly Roger " + entry[0] + " sudah dipakai "
+                            + usedBy.name + ". Satu bendera buat satu kru.",
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                dialog.dismiss();
+                onPick.accept(entry[0]);
+            });
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowParams.bottomMargin = dp(8);
+            list.addView(row, rowParams);
+        }
+        dialog.setOnShowListener(d -> styleDialog(dialog));
+        dialog.show();
+    }
+
     private void confirmDelete(Account account) {
         new AlertDialog.Builder(this)
                 .setTitle("Hapus " + account.name + "?")
-                .setMessage("Akun ini dihapus dari Muse Deck dan sesi login lokalnya dibersihkan. Akun Muse-nya sendiri tidak dihapus.")
+                .setMessage("Kru ini dihapus dari Muse Deck dan sesi login lokalnya dibersihkan. Akun Muse-nya sendiri tidak dihapus.")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Hapus", (dialog, which) -> deleteAccount(account))
                 .show();
@@ -2158,27 +2718,11 @@ private View buildAccountCard(Account account) {
 private void updateTopBar() {
         Account account = activeAccount();
         if (account == null || activeTitle == null) return;
-        activeTitle.setText("Halo, Nixia");
-        activeSubtitle.setText("Lagi pakai agent " + account.name);
-        if (activeAvatarText != null) {
-            activeAvatarText.setText(initials(account.name));
-            Bitmap bitmap = account.avatarPath == null || account.avatarPath.isEmpty()
-                    ? null : BitmapFactory.decodeFile(account.avatarPath);
-            if (bitmap != null) {
-                activeAvatarText.setText("");
-                activeAvatarText.setBackground(new android.graphics.drawable.BitmapDrawable(
-                        getResources(), bitmap));
-                activeAvatarText.setClipToOutline(true);
-                activeAvatarText.setOutlineProvider(new ViewOutlineProvider() {
-                    @Override public void getOutline(View view, Outline outline) {
-                        outline.setOval(0, 0, view.getWidth(), view.getHeight());
-                    }
-                });
-            } else {
-                activeAvatarText.setClipToOutline(false);
-                activeAvatarText.setBackground(gradient(lighten(account.color, 0.22f),
-                        account.color, 999));
-            }
+        activeTitle.setText(account.name);
+        activeSubtitle.setText("Jolly Roger " + account.jollyRoger + " · " + jrRole(account.jollyRoger));
+        if (activeAvatarBox != null) {
+            activeAvatarBox.removeAllViews();
+            activeAvatarBox.addView(avatarView(account, 38, true), matchParent());
         }
     }
 
@@ -2200,12 +2744,21 @@ private void updateTopBar() {
             accounts.add(new Account("piko", "muse_piko", "Piko",
                     "Akun utama / SapaCare", COLOR_CHOICES[0], 0L));
             accounts.add(new Account("muse-2", "muse_2", "Muse 2",
-                    "Ganti nama sesuai peran agent-nya", COLOR_CHOICES[1], 0L));
+                    "", COLOR_CHOICES[1], 0L));
             accounts.add(new Account("muse-3", "muse_3", "Muse 3",
-                    "Ganti nama sesuai peran agent-nya", COLOR_CHOICES[2], 0L));
+                    "", COLOR_CHOICES[2], 0L));
             activeId = accounts.get(0).id;
-            saveAccounts();
         }
+        // Migration: give every crew member a Jolly Roger if they have none yet.
+        boolean migrated = false;
+        for (int i = 0; i < accounts.size(); i++) {
+            Account account = accounts.get(i);
+            if (account.jollyRoger == null || account.jollyRoger.isEmpty()) {
+                account.jollyRoger = JOLLY_ROGERS[i % JOLLY_ROGERS.length][0];
+                migrated = true;
+            }
+        }
+        if (migrated) saveAccounts();
         if (findAccount(activeId) == null) activeId = accounts.get(0).id;
     }
 
@@ -2674,6 +3227,18 @@ private EditText dialogInput(String hint) {
         drawable.setColor(fill);
         drawable.setCornerRadius(dp(radiusDp));
         drawable.setStroke(dp(1), stroke);
+        return drawable;
+    }
+
+    private String bountyLabel(long tokens) {
+        return String.format(Locale.US, "%,d", Math.max(0, tokens)).replace(',', '.') + " Berry";
+    }
+
+    private GradientDrawable roundedStroke(int fill, int stroke, int radiusDp, int strokeDp) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fill);
+        drawable.setCornerRadius(dp(radiusDp));
+        drawable.setStroke(dp(strokeDp), stroke);
         return drawable;
     }
 
