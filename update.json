@@ -1,7 +1,7 @@
 {
-  "versionCode": 11,
-  "versionName": "0.4.6",
-  "notes": "Status VPN tidak kepotong lagi",
-  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.6.apk.b64",
-  "sha256": "8a0b7a93978a11476a62a8162e7becd26fde420976b8d6e2fefe0bd380b21216"
+  "versionCode": 12,
+  "versionName": "0.4.7",
+  "notes": "Peta jadi halaman sendiri, hanya Jolly Roger, header mengikuti tema",
+  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.7.apk.b64",
+  "sha256": "98cb77576bf5b0b605b791df7c0258cba1a1dc98fcacc9a627f726ad243ecbba"
 }
