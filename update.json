@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "0.3.0",
-  "notes": "Update otomatis via GitHub",
+  "versionCode": 4,
+  "versionName": "0.3.1",
+  "notes": "Navbar melayang lebih rapi + tombol kembali di Pilih Agent",
   "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/releases/muse-deck.apk.b64",
-  "sha256": "ff3e0d2a3f2d8f8235087e1e069ffb3f8ab2496814a67d78e7d7d84684a0b217"
+  "sha256": "d07828b9fd80989830a10ac0ae8f779b43cdf2bf0ecd57588e747d6e1527d554"
 }

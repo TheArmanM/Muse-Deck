@@ -94,8 +94,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 3;
-    private static final String APP_VERSION_NAME = "0.3.0";
+    private static final int APP_VERSION_CODE = 4;
+    private static final String APP_VERSION_NAME = "0.3.1";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
@@ -528,6 +528,7 @@ public class MainActivity extends Activity {
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
+        column.setBackgroundColor(bgColor);
         root.addView(column, matchParent());
 
         column.addView(buildTopBar(), new LinearLayout.LayoutParams(
@@ -542,25 +543,27 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
 
         webContainer = new FrameLayout(this);
-        webContainer.setBackgroundColor(Color.WHITE);
+        webContainer.setBackgroundColor(bgColor);
+        webContainer.setPadding(0, 0, 0, dp(96));
         column.addView(webContainer, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        bottomNav = buildBottomNav();
-        column.addView(bottomNav, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
         homeOverlay = buildHomeOverlay();
         homeOverlay.setVisibility(View.GONE);
-        FrameLayout.LayoutParams homeParams = matchParent();
-        homeParams.bottomMargin = dp(84);
-        root.addView(homeOverlay, homeParams);
+        root.addView(homeOverlay, matchParent());
 
         monitorOverlay = buildMonitorOverlay();
         monitorOverlay.setVisibility(View.GONE);
-        FrameLayout.LayoutParams monitorParams = matchParent();
-        monitorParams.bottomMargin = dp(84);
-        root.addView(monitorOverlay, monitorParams);
+        root.addView(monitorOverlay, matchParent());
+
+        bottomNav = buildBottomNav();
+        FrameLayout.LayoutParams navParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        navParams.gravity = Gravity.BOTTOM;
+        navParams.leftMargin = dp(14);
+        navParams.rightMargin = dp(14);
+        navParams.bottomMargin = dp(10);
+        root.addView(bottomNav, navParams);
 
         pickerOverlay = buildPickerOverlay();
         pickerOverlay.setVisibility(View.GONE);
@@ -576,20 +579,16 @@ public class MainActivity extends Activity {
             bottomInsetPx = insets.getSystemWindowInsetBottom();
             column.setPadding(0, topInsetPx, 0, 0);
             if (bottomNav != null) {
-                bottomNav.setPadding(dp(6), dp(6), dp(6), dp(6) + bottomInsetPx);
+                FrameLayout.LayoutParams p =
+                        (FrameLayout.LayoutParams) bottomNav.getLayoutParams();
+                p.bottomMargin = dp(10) + bottomInsetPx;
+                bottomNav.setLayoutParams(p);
             }
-            if (homeOverlay != null) {
-                homeOverlay.setPadding(0, topInsetPx, 0, 0);
-                FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) homeOverlay.getLayoutParams();
-                p.bottomMargin = dp(84) + bottomInsetPx;
-                homeOverlay.setLayoutParams(p);
+            if (webContainer != null) {
+                webContainer.setPadding(0, 0, 0, dp(96) + bottomInsetPx);
             }
-            if (monitorOverlay != null) {
-                monitorOverlay.setPadding(0, topInsetPx, 0, 0);
-                FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) monitorOverlay.getLayoutParams();
-                p.bottomMargin = dp(84) + bottomInsetPx;
-                monitorOverlay.setLayoutParams(p);
-            }
+            if (homeOverlay != null) homeOverlay.setPadding(0, topInsetPx, 0, 0);
+            if (monitorOverlay != null) monitorOverlay.setPadding(0, topInsetPx, 0, 0);
             if (popupOverlay != null) popupOverlay.setPadding(0, topInsetPx, 0, bottomInsetPx);
             return insets;
         });
@@ -622,9 +621,9 @@ public class MainActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.setPadding(dp(6), dp(6), dp(6), dp(6));
-        nav.setBackgroundColor(panelColor);
-        nav.setElevation(dp(14));
+        nav.setPadding(dp(8), dp(8), dp(8), dp(8));
+        nav.setBackground(rounded(panelColor, borderColor, 30));
+        nav.setElevation(dp(16));
         navIcons.clear();
         navLabels.clear();
 
@@ -646,7 +645,7 @@ public class MainActivity extends Activity {
         add.setElevation(dp(8));
         add.setContentDescription("Tambah agent");
         add.setOnClickListener(v -> showAccountDialog(null));
-        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(dp(56), dp(56));
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(dp(52), dp(52));
         addParams.leftMargin = dp(6);
         addParams.rightMargin = dp(6);
         nav.addView(add, addParams);
@@ -821,7 +820,7 @@ private View buildTopBar() {
 private FrameLayout buildPickerOverlay() {
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(Color.argb(150, 20, 18, 40));
-        overlay.setOnClickListener(v -> overlay.setVisibility(View.GONE));
+        overlay.setOnClickListener(v -> showHome());
 
         int screenHeight = getResources().getDisplayMetrics().heightPixels;
         int panelHeight = (int) (screenHeight * 0.88f);
@@ -843,7 +842,13 @@ private FrameLayout buildPickerOverlay() {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(emblemView(), new LinearLayout.LayoutParams(dp(38), dp(38)));
+        Button back = iconButton("←", "Kembali");
+        back.setTextSize(20);
+        back.setOnClickListener(v -> showHome());
+        header.addView(back, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        LinearLayout.LayoutParams emblemParams = new LinearLayout.LayoutParams(dp(38), dp(38));
+        emblemParams.leftMargin = dp(10);
+        header.addView(emblemView(), emblemParams);
 
         LinearLayout headerTexts = new LinearLayout(this);
         headerTexts.setOrientation(LinearLayout.VERTICAL);
@@ -939,7 +944,7 @@ private FrameLayout buildPickerOverlay() {
         scroll.setVerticalScrollBarEnabled(false);
         homeContent = new LinearLayout(this);
         homeContent.setOrientation(LinearLayout.VERTICAL);
-        homeContent.setPadding(dp(18), dp(10), dp(18), dp(24));
+        homeContent.setPadding(dp(18), dp(10), dp(18), dp(112));
         scroll.addView(homeContent);
         overlay.addView(scroll, matchParent());
         return overlay;
@@ -949,10 +954,8 @@ private FrameLayout buildPickerOverlay() {
         currentTab = "home";
         hideOverlays();
         renderHome();
-        if (homeOverlay != null) {
-            homeOverlay.setVisibility(View.VISIBLE);
-            homeOverlay.bringToFront();
-        }
+        if (homeOverlay != null) homeOverlay.setVisibility(View.VISIBLE);
+        if (bottomNav != null) bottomNav.bringToFront();
         updateNavSelection();
         refreshVpnStatus();
     }
@@ -1438,7 +1441,7 @@ private FrameLayout buildPickerOverlay() {
         scroll.setVerticalScrollBarEnabled(false);
         monitorContent = new LinearLayout(this);
         monitorContent.setOrientation(LinearLayout.VERTICAL);
-        monitorContent.setPadding(dp(18), dp(10), dp(18), dp(24));
+        monitorContent.setPadding(dp(18), dp(10), dp(18), dp(112));
         scroll.addView(monitorContent);
         overlay.addView(scroll, matchParent());
         return overlay;
@@ -1450,7 +1453,7 @@ private FrameLayout buildPickerOverlay() {
         renderMonitor();
         if (monitorOverlay != null) {
             monitorOverlay.setVisibility(View.VISIBLE);
-            monitorOverlay.bringToFront();
+            if (bottomNav != null) bottomNav.bringToFront();
         }
         updateNavSelection();
         pollWebViews();
