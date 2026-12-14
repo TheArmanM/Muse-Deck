@@ -101,8 +101,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 6;
-    private static final String APP_VERSION_NAME = "0.4.1";
+    private static final int APP_VERSION_CODE = 8;
+    private static final String APP_VERSION_NAME = "0.4.3";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
@@ -261,6 +261,7 @@ public class MainActivity extends Activity {
     private String updateSha256 = "";
     private boolean updateChecking = false;
     private boolean updateDownloading = false;
+    private long lastUpdateCheckAt = 0;
     private final Runnable monitorRunnable = new Runnable() {
         @Override public void run() {
             pollWebViews();
@@ -1002,13 +1003,10 @@ private FrameLayout buildPickerOverlay() {
     private FrameLayout buildHomeOverlay() {
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(bgColor);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
         homeContent = new LinearLayout(this);
         homeContent.setOrientation(LinearLayout.VERTICAL);
-        homeContent.setPadding(dp(18), dp(10), dp(18), dp(112));
-        scroll.addView(homeContent);
-        overlay.addView(scroll, matchParent());
+        homeContent.setPadding(dp(18), dp(10), dp(18), 0);
+        overlay.addView(homeContent, matchParent());
         return overlay;
     }
 
@@ -1039,7 +1037,7 @@ private FrameLayout buildPickerOverlay() {
         // Header band: deep-sea navy with the ship's name and greeting.
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(dp(20), dp(16), dp(16), dp(16));
+        header.setPadding(dp(16), dp(12), dp(14), dp(12));
         header.setBackground(gradient(PIRATE_SEA, Color.rgb(18, 58, 99), 24));
         header.setElevation(dp(6));
         LinearLayout brandRow = new LinearLayout(this);
@@ -1054,9 +1052,9 @@ private FrameLayout buildPickerOverlay() {
         brandRow.addView(edition);
         header.addView(brandRow);
         TextView hello = homeText("Selamat berlayar,", 13, Color.rgb(207, 224, 242), false);
-        hello.setPadding(0, dp(14), 0, 0);
+        hello.setPadding(0, dp(8), 0, 0);
         header.addView(hello);
-        header.addView(homeText("Kapten Nixia", 23, Color.WHITE, true));
+        header.addView(homeText("Kapten Nixia", 20, Color.WHITE, true));
         TextView sailing = homeText(active == null ? ""
                 : "Lagi berlayar bareng " + active.name + " · Jolly Roger " + active.jollyRoger,
                 13, Color.rgb(188, 210, 232), false);
@@ -1067,45 +1065,54 @@ private FrameLayout buildPickerOverlay() {
         if (active != null) {
             LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            heroParams.topMargin = dp(16);
+            heroParams.topMargin = dp(10);
             homeContent.addView(buildHomeHero(active), heroParams);
         }
 
         if (updateVersionCode > APP_VERSION_CODE) {
             LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            updateParams.topMargin = dp(14);
+            updateParams.topMargin = dp(10);
             homeContent.addView(buildUpdateCard(), updateParams);
         }
 
         LinearLayout.LayoutParams vpnParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vpnParams.topMargin = dp(14);
+        vpnParams.topMargin = dp(10);
         homeContent.addView(buildVpnCard(), vpnParams);
 
         LinearLayout monitorHeader = sectionHeader("Bounty Board", "Live");
         LinearLayout.LayoutParams mhParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mhParams.topMargin = dp(20);
-        mhParams.bottomMargin = dp(10);
+        mhParams.topMargin = dp(14);
+        mhParams.bottomMargin = dp(8);
         homeContent.addView(monitorHeader, mhParams);
-        homeContent.addView(buildMonitoringStrip());
+        if (active != null) homeContent.addView(buildActiveBountyCard(active));
 
         LinearLayout agentHeader = sectionHeader("Kru Kamu", accounts.size() + " kru");
         LinearLayout.LayoutParams ahParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ahParams.topMargin = dp(20);
-        ahParams.bottomMargin = dp(10);
+        ahParams.topMargin = dp(14);
+        ahParams.bottomMargin = dp(8);
         homeContent.addView(agentHeader, ahParams);
-        for (Account account : accounts) {
-            homeContent.addView(buildAccountCard(account));
-        }
 
+        // Only the crew list scrolls; everything above stays put.
+        ScrollView crewScroll = new ScrollView(this);
+        crewScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout crewList = new LinearLayout(this);
+        crewList.setOrientation(LinearLayout.VERTICAL);
+        crewList.setPadding(0, 0, 0, dp(112));
+        for (Account account : accounts) {
+            crewList.addView(buildAccountCard(account));
+        }
         TextView note = homeText("Bounty adalah estimasi token dari aktivitas yang terlihat di Muse Deck, "
                 + "bukan sisa kuota resmi Muse.", 11, mutedColor, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(dp(10), dp(8), dp(10), 0);
-        homeContent.addView(note);
+        crewList.addView(note);
+        crewScroll.addView(crewList);
+        homeContent.addView(crewScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
     private LinearLayout sectionHeader(String title, String right) {
@@ -1120,86 +1127,79 @@ private FrameLayout buildPickerOverlay() {
 
     private View buildHomeHero(Account account) {
         LinearLayout poster = new LinearLayout(this);
-        poster.setOrientation(LinearLayout.VERTICAL);
-        poster.setPadding(dp(20), dp(16), dp(20), dp(16));
+        poster.setOrientation(LinearLayout.HORIZONTAL);
+        poster.setGravity(Gravity.CENTER_VERTICAL);
+        poster.setPadding(dp(14), dp(12), dp(14), dp(12));
         poster.setBackground(roundedStroke(cardColor, PIRATE_WOOD, 18, 2));
         poster.setElevation(dp(6));
 
-        TextView wanted = homeText("W A N T E D", 17, textColor, true);
-        wanted.setTypeface(Typeface.SERIF, Typeface.BOLD);
-        wanted.setGravity(Gravity.CENTER);
-        poster.addView(wanted);
-        TextView dead = homeText("AGENT AKTIF · DEAD OR ALIVE", 9, mutedColor, true);
-        dead.setLetterSpacing(0.22f);
-        dead.setGravity(Gravity.CENTER);
-        dead.setPadding(0, dp(4), 0, dp(14));
-        poster.addView(dead);
+        poster.addView(avatarView(account, 64, true),
+                new LinearLayout.LayoutParams(dp(64), dp(64)));
 
-        LinearLayout heroRow = new LinearLayout(this);
-        heroRow.setOrientation(LinearLayout.HORIZONTAL);
-        heroRow.setGravity(Gravity.CENTER_VERTICAL);
-        heroRow.addView(avatarView(account, 96, true),
-                new LinearLayout.LayoutParams(dp(96), dp(96)));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(16), 0, dp(6), 0);
-        texts.addView(homeText(account.name, 25, textColor, true));
-        TextView role = homeText("Jolly Roger " + account.jollyRoger + "\n"
-                + (account.note == null || account.note.isEmpty()
-                        ? jrRole(account.jollyRoger) : account.note), 13, mutedColor, false);
-        role.setPadding(0, dp(5), 0, 0);
-        role.setLineSpacing(dp(2), 1f);
-        texts.addView(role);
+        texts.setPadding(dp(14), 0, 0, 0);
+
+        LinearLayout wantedRow = new LinearLayout(this);
+        wantedRow.setOrientation(LinearLayout.HORIZONTAL);
+        wantedRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView wanted = homeText("WANTED", 13, textColor, true);
+        wanted.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        wanted.setLetterSpacing(0.18f);
+        wantedRow.addView(wanted, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         boolean working = account.working || account.loading;
         TextView status = chip((working ? "●  " : "○  ") + statusLabel(account)
                 + (working ? "" : " · di dek"),
                 working ? Color.rgb(30, 122, 67) : mutedColor);
-        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        statusParams.topMargin = dp(10);
-        texts.addView(status, statusParams);
-        heroRow.addView(texts, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        poster.addView(heroRow);
+        status.setTextSize(10);
+        wantedRow.addView(status);
+        texts.addView(wantedRow);
 
-        View divider = new View(this);
-        divider.setBackgroundColor(borderColor);
-        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-        dividerParams.topMargin = dp(16);
-        dividerParams.bottomMargin = dp(12);
-        poster.addView(divider, dividerParams);
+        TextView name = homeText(account.name, 21, textColor, true);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setPadding(0, dp(3), dp(6), 0);
+        texts.addView(name);
+
+        TextView role = homeText("Jolly Roger " + account.jollyRoger + " · "
+                + (account.note == null || account.note.isEmpty()
+                        ? jrRole(account.jollyRoger) : account.note), 12, mutedColor, false);
+        role.setSingleLine(true);
+        role.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        role.setPadding(0, dp(2), dp(6), 0);
+        texts.addView(role);
 
         LinearLayout bountyRow = new LinearLayout(this);
         bountyRow.setOrientation(LinearLayout.HORIZONTAL);
         bountyRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout bountyTexts = new LinearLayout(this);
-        bountyTexts.setOrientation(LinearLayout.VERTICAL);
-        TextView bountyLabel = homeText("BOUNTY · ESTIMASI TOKEN", 9, mutedColor, true);
-        bountyLabel.setLetterSpacing(0.18f);
-        bountyTexts.addView(bountyLabel);
-        TextView bountyValue = homeText(bountyLabel(account.estimatedTokens), 20, textColor, true);
-        bountyValue.setPadding(0, dp(3), 0, 0);
-        bountyTexts.addView(bountyValue);
-        bountyRow.addView(bountyTexts, new LinearLayout.LayoutParams(0,
+        bountyRow.setPadding(0, dp(8), 0, 0);
+        TextView bounty = homeText("Bounty " + bountyLabel(account.estimatedTokens),
+                14, PIRATE_GOLD, true);
+        bountyRow.addView(bounty, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button chat = new Button(this);
         chat.setText("Buka Agent");
-        chat.setTextSize(14);
+        chat.setTextSize(13);
         chat.setTypeface(Typeface.DEFAULT_BOLD);
         chat.setAllCaps(false);
         chat.setTextColor(Color.WHITE);
-        chat.setBackground(rounded(PIRATE_RED, PIRATE_RED, 12));
-        chat.setPadding(dp(20), dp(10), dp(20), dp(10));
+        chat.setBackground(rounded(PIRATE_RED, PIRATE_RED, 10));
+        chat.setPadding(dp(16), dp(7), dp(16), dp(7));
         chat.setMinWidth(0);
         chat.setMinimumWidth(0);
+        chat.setMinHeight(0);
+        chat.setMinimumHeight(0);
         chat.setOnClickListener(v -> {
             currentTab = "chat";
             hideOverlays();
             updateNavSelection();
         });
         bountyRow.addView(chat);
-        poster.addView(bountyRow);
+        texts.addView(bountyRow);
+
+        poster.addView(texts, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return poster;
     }
 
@@ -1207,36 +1207,34 @@ private FrameLayout buildPickerOverlay() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setPadding(dp(14), dp(10), dp(14), dp(10));
         card.setBackground(rounded(cardColor, borderColor, 18));
         card.setElevation(dp(3));
 
-        TextView icon = homeText("◎", 22, PIRATE_GOLD, true);
+        TextView icon = homeText("◎", 17, PIRATE_GOLD, true);
         icon.setGravity(Gravity.CENTER);
         icon.setBackground(rounded(Color.TRANSPARENT, PIRATE_GOLD, 999));
-        card.addView(icon, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        card.addView(icon, new LinearLayout.LayoutParams(dp(36), dp(36)));
 
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(14), 0, dp(10), 0);
+        texts.setPadding(dp(12), 0, dp(10), 0);
         vpnTitleText = homeText(vpnActive ? "Log Pose · VPN Aktif" : "Log Pose · VPN Tidak Aktif",
-                16, textColor, true);
+                14, textColor, true);
         texts.addView(vpnTitleText);
         vpnLocationText = homeText(vpnLocation.isEmpty() ? "Mengecek lokasi IP…" : vpnLocation,
-                13, mutedColor, false);
+                12, mutedColor, false);
+        vpnLocationText.setEllipsize(android.text.TextUtils.TruncateAt.END);
         vpnLocationText.setPadding(0, dp(3), 0, 0);
         vpnLocationText.setSingleLine(true);
         texts.addView(vpnLocationText);
-        TextView vpnHint = homeText("Status saja, bukan tombol", 11, mutedColor, false);
-        vpnHint.setPadding(0, dp(2), 0, 0);
-        texts.addView(vpnHint);
         card.addView(texts, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         LinearLayout state = new LinearLayout(this);
         state.setOrientation(LinearLayout.VERTICAL);
         state.setGravity(Gravity.END);
-        vpnStateText = homeText(vpnActive ? "● Terhubung" : "○ Tidak terhubung", 13,
+        vpnStateText = homeText(vpnActive ? "● Terhubung" : "○ Tidak terhubung", 12,
                 vpnActive ? Color.rgb(22, 163, 74) : mutedColor, true);
         state.addView(vpnStateText);
         vpnIpText = homeText(vpnIp.isEmpty() ? "" : "IP " + maskIp(vpnIp), 12, mutedColor, false);
@@ -1287,6 +1285,7 @@ private FrameLayout buildPickerOverlay() {
     private void checkForUpdate(boolean announce) {
         if (updateChecking) return;
         updateChecking = true;
+        lastUpdateCheckAt = System.currentTimeMillis();
         new Thread(() -> {
             try {
                 HttpURLConnection conn = (HttpURLConnection) new URL(
@@ -1489,6 +1488,52 @@ private FrameLayout buildPickerOverlay() {
         if (tokens <= 0) return "0 token";
         if (tokens < 1000) return "~" + tokens + " token";
         return String.format(Locale.US, "~%.1f rb token", tokens / 1000.0).replace('.', ',');
+    }
+
+
+    private View buildActiveBountyCard(Account account) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(11), dp(14), dp(11));
+        boolean working = account.working || account.loading;
+        card.setBackground(rounded(cardColor, working ? PIRATE_GOLD : borderColor, 18));
+        card.setElevation(dp(3));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(avatarView(account, 40, true),
+                new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(12), 0, dp(8), 0);
+        TextView name = homeText(account.name + " · Jolly Roger " + account.jollyRoger,
+                14, textColor, true);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        texts.addView(name);
+        TextView status = homeText((working ? "● " : "○ ") + statusLabel(account)
+                + " · agent yang sedang dipakai", 12,
+                working ? Color.rgb(22, 163, 74) : mutedColor, true);
+        status.setPadding(0, dp(2), 0, 0);
+        texts.addView(status);
+        row.addView(texts, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(homeText(bountyLabel(account.estimatedTokens), 15, PIRATE_GOLD, true));
+        card.addView(row);
+
+        long maxTokens = 1;
+        for (Account other : accounts) maxTokens = Math.max(maxTokens, other.estimatedTokens);
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress((int) Math.min(100, account.estimatedTokens * 100 / maxTokens));
+        bar.getProgressDrawable().setTint(PIRATE_GOLD);
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(6));
+        barParams.topMargin = dp(10);
+        card.addView(bar, barParams);
+        card.setOnClickListener(v -> showMonitor());
+        return card;
     }
 
     private View buildMonitoringStrip() {
@@ -3126,6 +3171,12 @@ private void updateTopBar() {
         if (webView != null) webView.onResume();
         refreshVpnStatus();
         pollWebViews();
+        // Re-check for updates when returning from the background (throttled),
+        // so a newly published version shows up without force-stopping the app.
+        if (!updateDownloading
+                && System.currentTimeMillis() - lastUpdateCheckAt > 60_000) {
+            checkForUpdate(false);
+        }
     }
 
     @Override

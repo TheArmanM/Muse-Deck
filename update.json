@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "0.4.1",
-  "notes": "Tema One Piece Grand Line Edition + perbaikan unduhan update",
-  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.1.apk.b64",
-  "sha256": "eb345e39ef36e57f1fd3969fac711dfc1fe8d5e46c92b1cce1890b30544be72b"
+  "versionCode": 8,
+  "versionName": "0.4.3",
+  "notes": "Header sticky, card WANTED & VPN lebih ringkas, Bounty Board satu card agent aktif",
+  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.3.apk.b64",
+  "sha256": "d89e52d811854c01916a2e1837c8fa674d510c0358e3429c1e4d08ecce27efbe"
 }
