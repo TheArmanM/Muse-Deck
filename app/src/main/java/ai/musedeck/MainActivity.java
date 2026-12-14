@@ -101,8 +101,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int AVATAR_REQUEST = 1002;
     private static final int MAX_LIVE_WEBVIEWS = 4;
-    private static final int APP_VERSION_CODE = 9;
-    private static final String APP_VERSION_NAME = "0.4.4";
+    private static final int APP_VERSION_CODE = 10;
+    private static final String APP_VERSION_NAME = "0.4.5";
     private static final String UPDATE_JSON_URL =
             "https://raw.githubusercontent.com/TheArmanM/Multi-Agent-Muse/main/update.json";
 
@@ -1105,8 +1105,27 @@ private FrameLayout buildPickerOverlay() {
         LinearLayout crewList = new LinearLayout(this);
         crewList.setOrientation(LinearLayout.VERTICAL);
         crewList.setPadding(0, 0, 0, dp(112));
-        for (Account account : accounts) {
-            crewList.addView(buildAccountCard(account));
+        // Crew as square cards, three per row: Jolly Roger, name, status.
+        int screenDp = (int) (getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density);
+        int cellDp = Math.max(84, (screenDp - 36 - 20) / 3);
+        for (int i = 0; i < accounts.size(); i += 3) {
+            LinearLayout gridRow = new LinearLayout(this);
+            gridRow.setOrientation(LinearLayout.HORIZONTAL);
+            for (int j = 0; j < 3; j++) {
+                LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
+                        0, dp(cellDp), 1f);
+                if (j > 0) cellParams.leftMargin = dp(10);
+                if (i + j < accounts.size()) {
+                    gridRow.addView(buildCrewGridCard(accounts.get(i + j)), cellParams);
+                } else {
+                    gridRow.addView(new View(this), cellParams);
+                }
+            }
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowParams.bottomMargin = dp(10);
+            crewList.addView(gridRow, rowParams);
         }
         TextView note = homeText("Bounty adalah estimasi token dari aktivitas yang terlihat di Muse Deck, "
                 + "bukan sisa kuota resmi Muse.", 11, mutedColor, false);
@@ -1116,6 +1135,44 @@ private FrameLayout buildPickerOverlay() {
         crewScroll.addView(crewList);
         homeContent.addView(crewScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+    }
+
+    private View buildCrewGridCard(Account account) {
+        boolean active = account.id.equals(activeId);
+        boolean working = account.working || account.loading;
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        card.setPadding(dp(8), dp(10), dp(8), dp(10));
+        card.setBackground(roundedStroke(cardColor,
+                active ? PIRATE_GOLD : borderColor, 18, active ? 2 : 1));
+        card.setElevation(active ? dp(6) : dp(2));
+        card.setOnClickListener(v -> switchAccount(account.id));
+        card.setOnLongClickListener(v -> {
+            showAccountDialog(account);
+            return true;
+        });
+
+        card.addView(avatarView(account, 52, active),
+                new LinearLayout.LayoutParams(dp(52), dp(52)));
+
+        TextView name = homeText(account.name, 14, textColor, true);
+        name.setGravity(Gravity.CENTER);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setPadding(dp(2), dp(8), dp(2), 0);
+        card.addView(name, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView status = homeText((working ? "● " : "○ ") + statusLabel(account), 11,
+                working ? Color.rgb(22, 163, 74) : mutedColor, true);
+        status.setGravity(Gravity.CENTER);
+        status.setSingleLine(true);
+        status.setPadding(dp(2), dp(3), dp(2), 0);
+        card.addView(status, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return card;
     }
 
     private LinearLayout sectionHeader(String title, String right) {
