@@ -1,7 +1,7 @@
 {
-  "versionCode": 13,
-  "versionName": "0.4.8",
-  "notes": "Tombol Rekrut Kru Baru dihapus, pakai tombol + di navbar",
-  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.8.apk.b64",
-  "sha256": "561eef03002593277dd274d086578307a11a9b5766beed16b94d6eab5e114a0c"
+  "versionCode": 14,
+  "versionName": "0.4.9",
+  "notes": "Bersih-bersih fitur double: tema/aksen hanya di Peta",
+  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.9.apk.b64",
+  "sha256": "54e21b55efc2a5099e3c5c6aa954b1c8732035fd2a5d61b392b285dfe2ba551c"
 }
