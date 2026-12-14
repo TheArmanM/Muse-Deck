@@ -1,7 +1,7 @@
 {
-  "versionCode": 10,
-  "versionName": "0.4.5",
-  "notes": "Kru Kamu jadi grid kotak persegi, 3 kru sebaris",
-  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.5.apk.b64",
-  "sha256": "cb9ee7478837c671f0744e8b8533f7708a477a81f53fdd37a259467ce3ed226b"
+  "versionCode": 11,
+  "versionName": "0.4.6",
+  "notes": "Status VPN tidak kepotong lagi",
+  "apkUrl": "https://raw.githubusercontent.com/TheArmanM/Muse-Deck/main/releases/muse-deck-0.4.6.apk.b64",
+  "sha256": "8a0b7a93978a11476a62a8162e7becd26fde420976b8d6e2fefe0bd380b21216"
 }
