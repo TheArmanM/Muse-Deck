@@ -1,6 +1,6 @@
 {
-  "version": "1.2.3",
-  "notes": "Panel tertutup fix 64px fit ikon tab, chat mengikuti lebar panel.",
-  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.2.3/muse-deck-windows-1.2.3.zip",
-  "sha256": "de7f993fe0fddd69986aab7aafe80de9ae782ae17c44e636522462233fe2a45e"
+  "version": "1.2.4",
+  "notes": "Ikon tab panel tertutup tampil, panel fix 64px fit ikon.",
+  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.2.4/muse-deck-windows-1.2.4.zip",
+  "sha256": "bac32f5d56dce1fd159c3e625c22bc0903e499c1a7aa978318ca983d06e0e24e"
 }
