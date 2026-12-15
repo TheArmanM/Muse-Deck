@@ -1,6 +1,6 @@
 {
-  "version": "1.1.6",
-  "notes": "Warna aplikasi menyatu dengan chat Muse, perbaikan halaman Agent dan status agent.",
-  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.6/muse-deck-windows-1.1.6.zip",
-  "sha256": "4229aec1d58a1d1bca2b9aa1b4fcec62ae8769c3035a75a375a496be1d0410cd"
+  "version": "1.1.7",
+  "notes": "Warna menyatu chat Muse dan deteksi agent login diperbaiki.",
+  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.7/muse-deck-windows-1.1.7.zip",
+  "sha256": "739e130fee0f6cc9e233de320d655cff3bc8cc0dd697aba46c1a5f47c8cf3f48"
 }
