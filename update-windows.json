@@ -1,6 +1,6 @@
 {
-  "version": "1.1.5",
-  "notes": "Perbaikan halaman Agent kosong dan deteksi status agent lebih cepat.",
-  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.5/muse-deck-windows-1.1.5.zip",
-  "sha256": "93a03392686594ff3a22474e7457d1c0426af91d9ea9652220d6f363d8c78f46"
+  "version": "1.1.6",
+  "notes": "Warna aplikasi menyatu dengan chat Muse, perbaikan halaman Agent dan status agent.",
+  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.6/muse-deck-windows-1.1.6.zip",
+  "sha256": "4229aec1d58a1d1bca2b9aa1b4fcec62ae8769c3035a75a375a496be1d0410cd"
 }
