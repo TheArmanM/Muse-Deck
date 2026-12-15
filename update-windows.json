@@ -1,6 +1,6 @@
 {
-  "version": "1.1.3",
-  "notes": "Panel kiri/kanan buka-tutup, font profesional, toolbar bersih, bar token dari Usage akun, logo baru.",
-  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.3/muse-deck-windows-1.1.3.zip",
-  "sha256": "cd1eabe12ffa29b1cf2c34c15e5f74da4333078966c054d9c55ce34d03a0aca7"
+  "version": "1.1.4",
+  "notes": "Panel kiri dan kanan bisa digeser lebarnya, teks tidak terseleksi saat menggeser.",
+  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.4/muse-deck-windows-1.1.4.zip",
+  "sha256": "188677718d3e28439bcb20eb95751bfceba4501b7fd0fde90c98d1d5474d782d"
 }
