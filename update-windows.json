@@ -1,6 +1,6 @@
 {
-  "version": "1.1.9",
-  "notes": "Tema cyberpunk, refresh memicu cek status semua agent, deteksi agent diperbaiki.",
-  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.9/muse-deck-windows-1.1.9.zip",
-  "sha256": "cf9f9c086bbb1dfbd3e656c7505a157e03ee3757a6e1579442ceb476355c2c5a"
+  "version": "1.2.0",
+  "notes": "Panel kiri saja dengan section Status value, background #1C1C1C, outline halus.",
+  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.2.0/muse-deck-windows-1.2.0.zip",
+  "sha256": "158a78c307a8e23d84d38f5352db74e22b4b54b6873a517e9ba33049b560359c"
 }
