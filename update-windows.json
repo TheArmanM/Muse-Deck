@@ -1,6 +1,6 @@
 {
-  "version": "1.1.8",
-  "notes": "Tema cyberpunk hitam, keadaan kosong saat belum login, deteksi agent diperbaiki.",
-  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.8/muse-deck-windows-1.1.8.zip",
-  "sha256": "695cdf48344c8045a8847f1bcfe928bacfb62c53fbdac53232500deb4202c9fa"
+  "version": "1.1.9",
+  "notes": "Tema cyberpunk, refresh memicu cek status semua agent, deteksi agent diperbaiki.",
+  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.9/muse-deck-windows-1.1.9.zip",
+  "sha256": "cf9f9c086bbb1dfbd3e656c7505a157e03ee3757a6e1579442ceb476355c2c5a"
 }
