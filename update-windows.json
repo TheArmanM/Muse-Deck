@@ -1,6 +1,6 @@
 {
-  "version": "1.2.1",
-  "notes": "Glassmorphism semua card, card live, total agent login, panel kiri fix 240/64px, content fleksibel.",
-  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.2.1/muse-deck-windows-1.2.1.zip",
-  "sha256": "30dbc4809c60e706ce4b995526e133c1264200427130e9bc33d1b7dc2bca7477"
+  "version": "1.2.2",
+  "notes": "Perbandingan dinamis panel kiri 18% (64-240px), chat tidak menumpuk, teks tidak kosong.",
+  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.2.2/muse-deck-windows-1.2.2.zip",
+  "sha256": "9eabe89bba44f7ab5cb2a85f687a57bfe3e5af4998610926fbe899a6f3671e01"
 }
