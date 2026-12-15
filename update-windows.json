@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "notes": "Tampilan profesional baru: Dashboard, Agent, Chat, Monitor, Setting, About Us, live monitoring jaringan/ping/VPN, avatar agent 20 peran.",
-  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.0/muse-deck-windows-1.1.0.zip",
-  "sha256": "dc42c1985dda71c8868e61ee4f90aee1024b33d5a04e9e0ff6ab00b4985361b1"
+  "version": "1.1.2",
+  "notes": "Tema gelap terkunci, sudut tegas, resize bebas + zoom, dropdown live monitoring, indikator robot/proses/token, card ringkas.",
+  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.2/muse-deck-windows-1.1.2.zip",
+  "sha256": "6378a09635e050681cf9671abe8e3b30622cb448736f64d99e030d7dc48da667"
 }
