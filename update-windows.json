@@ -1,6 +1,6 @@
 {
-  "version": "1.1.4",
-  "notes": "Panel kiri dan kanan bisa digeser lebarnya, teks tidak terseleksi saat menggeser.",
-  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.4/muse-deck-windows-1.1.4.zip",
-  "sha256": "188677718d3e28439bcb20eb95751bfceba4501b7fd0fde90c98d1d5474d782d"
+  "version": "1.1.5",
+  "notes": "Perbaikan halaman Agent kosong dan deteksi status agent lebih cepat.",
+  "zipUrl": "https://github.com/TheArmanM/Muse-Deck/releases/download/windows-v1.1.5/muse-deck-windows-1.1.5.zip",
+  "sha256": "93a03392686594ff3a22474e7457d1c0426af91d9ea9652220d6f363d8c78f46"
 }
